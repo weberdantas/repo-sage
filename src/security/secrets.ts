@@ -6,7 +6,9 @@
  *      to directory-wide searches made with Grep.
  *   2. A PreToolUse hook with our own check, which we can unit test.
  *
- * `.env.example` stays readable: it is a template with no real values.
+ * `.env.example` can be opened with Read: it is a template with no real values.
+ * Directory-wide Grep still skips it (seen in `npm run check:secrets`). We accept
+ * that: loosening the `.env.*` rule would risk exposing a real secret file.
  */
 import type { HookCallback } from "@anthropic-ai/claude-agent-sdk";
 
