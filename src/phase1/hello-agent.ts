@@ -20,7 +20,8 @@ const question =
 
 const stream = query({
   prompt: question,
-  options: readOnlyAgentOptions(process.cwd()),
+  // REPO_TOOLS=off runs the agent without our custom tools, for comparison.
+  options: readOnlyAgentOptions(process.cwd(), { repoTools: process.env.REPO_TOOLS !== "off" }),
 });
 
 for await (const message of stream) {

@@ -42,6 +42,7 @@ src/
   config.ts          shared config (model, API key check)
   agent-options.ts   shared read-only agent configuration
   security/          secret-file protection, its tests and live check
+  tools/             custom tools (`repo_stats`) served through an in-process MCP server
   phase1/            Claude Agent SDK basics
 ```
 
