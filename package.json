@@ -1,12 +1,13 @@
 {
   "name": "repo-sage",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Agentic RAG assistant over code repositories and documents, built with Claude Agent SDK, MCP and evals",
   "scripts": {
     "test": "tsx --test \"src/**/*.test.ts\"",
     "hello": "tsx --env-file-if-exists=.env src/phase1/hello-agent.ts",
     "typecheck": "tsc --noEmit",
-    "check:secrets": "tsx --env-file-if-exists=.env src/security/check-secrets.ts"
+    "check:secrets": "tsx --env-file-if-exists=.env src/security/check-secrets.ts",
+    "build": "tsc -p tsconfig.build.json"
   },
   "keywords": [],
   "author": "",
@@ -17,9 +18,11 @@
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.335",
+    "@modelcontextprotocol/server": "^2.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

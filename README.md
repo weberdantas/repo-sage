@@ -10,7 +10,7 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 |---|---|---|
 | 0 | Project setup: TypeScript, tooling, secrets handling | ✅ done |
 | 1 | Agent with the Claude Agent SDK + custom tools | ✅ done |
-| 2 | Own MCP server exposing repository search tools | ⏳ |
+| 2 | Own MCP server exposing repository search tools | 🚧 in progress (serves `repo_stats` over stdio) |
 | 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ⏳ |
 | 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ⏳ |
 | 5 | Orchestrator rewritten with LangGraph (Python) and compared | ⏳ |
@@ -32,8 +32,24 @@ Useful scripts:
 |---|---|
 | `npm run hello` | Runs the Phase 1 "hello, agent" (read-only repo exploration) |
 | `npm run typecheck` | Type-checks the whole project |
+| `npm run build` | Compiles to `dist/` (needed to run the MCP server) |
 | `npm test` | Unit tests (no API calls) |
 | `npm run check:secrets` | Live check that the agent cannot read a fake `.env` but can read `.env.example` (calls the API) |
+
+## MCP server
+
+A standalone [Model Context Protocol](https://modelcontextprotocol.io) server over stdio, built with the MCP TypeScript SDK v2. MCP clients start it themselves:
+
+```bash
+npm run build
+node dist/mcp/server.js /path/to/repository
+```
+
+| Tool | What it returns |
+|---|---|
+| `repo_stats` | Files and lines per language, and the largest files (no file contents) |
+
+The repository directory is a required start-up argument and no tool lets the model change it. No API key is needed to run the server.
 
 ## Project layout
 
@@ -42,7 +58,8 @@ src/
   config.ts          shared config (model, API key check)
   agent-options.ts   shared read-only agent configuration
   security/          secret-file protection, its tests and live check
-  tools/             custom tools (`repo_stats`) served through an in-process MCP server
+  tools/             tool logic (`repo_stats`) and the agent's in-process MCP server
+  mcp/               standalone MCP server over stdio and its protocol tests
   phase1/            Claude Agent SDK basics
 ```
 

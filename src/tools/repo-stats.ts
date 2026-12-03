@@ -40,6 +40,12 @@ const LANGUAGES: Record<string, string> = {
   ".css": "CSS",
 };
 
+/** Shared by both ways of exposing the tool, so the model reads the same text. */
+export const REPO_STATS_DESCRIPTION =
+  "Overview of the current repository: total files and lines, breakdown by language, " +
+  "and the largest files with their paths. Call this first when asked what a project " +
+  "is, how it is organized or how big it is. It does not return file contents.";
+
 const MAX_FILE_BYTES = 1_000_000;
 const DEFAULT_MAX_FILES = 5_000;
 
