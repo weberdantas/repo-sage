@@ -45,6 +45,11 @@ src/
   phase1/            Claude Agent SDK basics
 ```
 
+## Workflow
+
+Work happens in branches and reaches `main` through pull requests checked by CI.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under [MIT](LICENSE).
+
 ## Security notes
 
 - `.env` is git-ignored; never commit API keys.
