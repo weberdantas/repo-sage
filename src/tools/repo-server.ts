@@ -4,7 +4,7 @@
  */
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
-import { collectRepoStats } from "./repo-stats.js";
+import { collectRepoStats, REPO_STATS_DESCRIPTION } from "./repo-stats.js";
 
 export const REPO_SERVER_NAME = "repo";
 
@@ -23,9 +23,7 @@ export function createRepoServer(root: string) {
     tools: [
       tool(
         "repo_stats",
-        "Overview of the current repository: total files and lines, breakdown by language, " +
-          "and the largest files with their paths. Call this first when asked what a project " +
-          "is, how it is organized or how big it is. It does not return file contents.",
+        REPO_STATS_DESCRIPTION,
         {
           top: z.number().int().min(1).max(20).optional().describe("How many largest files to list"),
         },

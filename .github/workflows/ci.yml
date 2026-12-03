@@ -29,3 +29,6 @@ jobs:
       - run: npm run typecheck
       # Unit tests only: nothing here calls the API, so CI needs no secrets.
       - run: npm test
+      - run: npm run build
+      # The built server must start, then exit cleanly when its input closes.
+      - run: timeout 20 node dist/mcp/server.js . < /dev/null

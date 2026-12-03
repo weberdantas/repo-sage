@@ -1,0 +1,88 @@
+/**
+ * Protocol tests: a real MCP client starts the server as a child process and
+ * talks to it over stdio, as Claude Code or Claude Desktop would. No API calls.
+ */
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+
+const serverPath = fileURLToPath(new URL("./server.ts", import.meta.url));
+const projectDir = fileURLToPath(new URL("../..", import.meta.url));
+const serverArgs = ["--import", "tsx", serverPath];
+
+let root: string;
+
+before(() => {
+  root = mkdtempSync(join(tmpdir(), "repo-sage-mcp-"));
+  writeFileSync(join(root, "a.ts"), "one\ntwo\n");
+  writeFileSync(join(root, ".env"), "SECRET=1\n");
+});
+
+after(() => rmSync(root, { recursive: true, force: true }));
+
+async function withClient(mode: "legacy" | "auto", run: (client: Client) => Promise<void>) {
+  const client = new Client(
+    { name: "repo-sage-test", version: "0.0.0" },
+    { versionNegotiation: { mode } },
+  );
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [...serverArgs, root],
+      cwd: projectDir,
+      stderr: "ignore",
+    }),
+  );
+  try {
+    await run(client);
+  } finally {
+    await client.close();
+  }
+}
+
+// "legacy" is the 2025 handshake older hosts use; "auto" negotiates the newest revision.
+for (const [mode, era] of [["legacy", "legacy"], ["auto", "modern"]] as const) {
+  test(`serves repo_stats to a client in ${mode} mode`, async () => {
+    await withClient(mode, async (client) => {
+      assert.equal(client.getProtocolEra(), era);
+      assert.equal(client.getServerVersion()?.name, "repo-sage");
+
+      const { tools } = await client.listTools();
+      assert.deepEqual(tools.map((tool) => tool.name), ["repo_stats"]);
+      assert.equal(tools[0]?.annotations?.readOnlyHint, true);
+
+      const result = await client.callTool({ name: "repo_stats", arguments: { top: 5 } });
+      const [block] = result.content;
+      assert.equal(block?.type, "text");
+      const stats = JSON.parse(block.type === "text" ? block.text : "");
+      assert.equal(stats.totalFiles, 1); // the .env is not counted
+      assert.deepEqual(stats.largestFiles.map((file: { path: string }) => file.path), ["a.ts"]);
+    });
+  });
+}
+
+test("rejects arguments outside the schema", async () => {
+  await withClient("legacy", async (client) => {
+    const result = await client.callTool({ name: "repo_stats", arguments: { top: 999 } });
+    assert.equal(result.isError, true);
+  });
+});
+
+test("refuses to start without a valid directory", () => {
+  for (const args of [[], [join(root, "a.ts")], [join(root, "missing")]]) {
+    const run = spawnSync(process.execPath, [...serverArgs, ...args], {
+      cwd: projectDir,
+      encoding: "utf8",
+      timeout: 20_000,
+    });
+    assert.equal(run.status, 1);
+    assert.equal(run.stdout, "");
+    assert.match(run.stderr, /Usage: server <repository-directory>/);
+  }
+});
