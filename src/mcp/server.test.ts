@@ -54,8 +54,11 @@ for (const [mode, era] of [["legacy", "legacy"], ["auto", "modern"]] as const) {
       assert.equal(client.getServerVersion()?.name, "repo-sage");
 
       const { tools } = await client.listTools();
-      assert.deepEqual(tools.map((tool) => tool.name), ["repo_stats"]);
-      assert.equal(tools[0]?.annotations?.readOnlyHint, true);
+      assert.deepEqual(
+        tools.map((tool) => tool.name).sort(),
+        ["read_snippet", "repo_stats", "search_code"],
+      );
+      assert.ok(tools.every((tool) => tool.annotations?.readOnlyHint));
 
       const result = await client.callTool({ name: "repo_stats", arguments: { top: 5 } });
       const [block] = result.content;
@@ -66,6 +69,26 @@ for (const [mode, era] of [["legacy", "legacy"], ["auto", "modern"]] as const) {
     });
   });
 }
+
+test("searches and reads through the protocol without exposing the .env", async () => {
+  await withClient("auto", async (client) => {
+    const textOf = async (name: string, args: Record<string, unknown>) => {
+      const result = await client.callTool({ name, arguments: args });
+      return { isError: result.isError === true, body: JSON.stringify(result.content) };
+    };
+
+    const found = await textOf("search_code", { query: "two" });
+    assert.match(found.body, /a\.ts/);
+
+    const snippet = await textOf("read_snippet", { path: "a.ts", startLine: 2 });
+    assert.match(snippet.body, /2: two/);
+
+    assert.doesNotMatch((await textOf("search_code", { query: "SECRET" })).body, /SECRET=1/);
+    const denied = await textOf("read_snippet", { path: ".env" });
+    assert.equal(denied.isError, true);
+    assert.doesNotMatch(denied.body, /SECRET=1/);
+  });
+});
 
 test("rejects arguments outside the schema", async () => {
   await withClient("legacy", async (client) => {
