@@ -40,7 +40,7 @@ The agent has no built-in tools: what it can see in a repository is exactly what
 
 ## Getting started
 
-Requirements: Node.js 22+.
+Requirements: Node.js 22.13+.
 
 ```bash
 npm install
@@ -56,6 +56,8 @@ Useful scripts:
 | `npm run typecheck` | Type-checks the whole project |
 | `npm run build` | Compiles to `dist/` (needed to run the MCP server) |
 | `npm test` | Unit, protocol and offline agent tests (no API calls) |
+| `npm run index -- <directory>` | Builds or refreshes the search index of a directory |
+| `npm run search -- <directory> <query>` | Shows what a query retrieves from that index |
 | `npm run check:secrets` | Live check that the agent cannot get a fake secret and only has our tools (calls the API) |
 
 ## MCP server
@@ -99,7 +101,20 @@ The first step of retrieval is cutting files into the pieces that will be indexe
 | Markdown | Headings | The heading trail (`Guide > Install`) |
 | Everything else | Windows of lines that overlap | (none) |
 
-No chunk exceeds 80 lines or 4000 characters, and only files the repository tools may read are chunked. Indexing and search are not built yet.
+No chunk exceeds 80 lines or 4000 characters, and only files the repository tools may read are chunked.
+
+## Indexing and search
+
+```bash
+npm run index -- /path/to/repository
+npm run search -- /path/to/repository where are secret files blocked
+```
+
+The index is a SQLite database (Node's built-in `node:sqlite`) searched by full text and ranked with BM25. Names such as `readSnippet` also match the words `read` and `snippet`. Running `index` again only processes the files that changed. No API key is needed and nothing leaves your machine.
+
+- The index **holds a copy of file contents**. It is kept outside the indexed repository, in `~/.repo-sage/indexes` (override with `REPO_SAGE_INDEX_DIR`). Delete the file to discard it.
+- A result is only returned if its file can still be read under the current rules and has not changed since it was indexed. Otherwise the file is reported as out of date.
+- Search is lexical for now: it matches words, not meaning. Embeddings and the MCP tool come next.
 
 ## Project layout
 
@@ -109,7 +124,7 @@ src/
   agent-options.ts   shared read-only agent configuration
   security/          what counts as a secret, and the live check
   tools/             tool logic and the file rules they share
-  rag/               splitting files into chunks for retrieval
+  rag/               chunking, the search index and its command line
   mcp/               MCP server over stdio, how the agent launches it, protocol tests
   phase1/            Claude Agent SDK basics
 docs/                guides
