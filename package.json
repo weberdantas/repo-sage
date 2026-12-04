@@ -1,6 +1,6 @@
 {
   "name": "repo-sage",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Agentic RAG assistant over code repositories and documents, built with Claude Agent SDK, MCP and evals",
   "scripts": {
     "test": "tsx --test \"src/**/*.test.ts\"",

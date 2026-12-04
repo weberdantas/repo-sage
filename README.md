@@ -10,11 +10,33 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 |---|---|---|
 | 0 | Project setup: TypeScript, tooling, secrets handling | ✅ done |
 | 1 | Agent with the Claude Agent SDK + custom tools | ✅ done |
-| 2 | Own MCP server exposing repository search tools | 🚧 in progress (the agent runs on it; usage guide pending) |
+| 2 | Own MCP server exposing repository search tools | ✅ done |
 | 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ⏳ |
 | 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ⏳ |
 | 5 | Orchestrator rewritten with LangGraph (Python) and compared | ⏳ |
 | 6 | Polish: diagrams, demo GIF, Docker | ⏳ |
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  agent["repo-sage agent<br/>(Claude Agent SDK)"]
+  clients["Claude Code,<br/>Claude Desktop,<br/>any MCP client"]
+
+  subgraph server["repo-sage MCP server"]
+    tools["repo_stats · list_files<br/>search_code · read_snippet"]
+    rules["File rules:<br/>stay inside the root,<br/>never expose secret files"]
+    tools --> rules
+  end
+
+  repo[("Repository<br/>directory")]
+
+  agent -- "stdio" --> tools
+  clients -- "stdio" --> tools
+  rules -- "read only" --> repo
+```
+
+The agent has no built-in tools: what it can see in a repository is exactly what the server returns.
 
 ## Getting started
 
@@ -44,6 +66,8 @@ A standalone [Model Context Protocol](https://modelcontextprotocol.io) server ov
 npm run build
 node dist/mcp/server.js /path/to/repository
 ```
+
+See **[Using the MCP server](docs/using-the-mcp-server.md)** to set it up in Claude Code or Claude Desktop.
 
 | Tool | What it returns |
 |---|---|
@@ -75,6 +99,7 @@ src/
   tools/             tool logic and the file rules they share
   mcp/               MCP server over stdio, how the agent launches it, protocol tests
   phase1/            Claude Agent SDK basics
+docs/                guides
 ```
 
 ## Workflow
