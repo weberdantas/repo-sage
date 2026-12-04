@@ -41,10 +41,10 @@ export function splitLines(text: string): string[] {
   return lines;
 }
 
-/** Every readable text file under `root`, in a stable order. */
-export async function* walkTextFiles(
+/** Every file under `root` that the tools may mention, in a stable order. */
+export async function* walkFiles(
   root: string,
-): AsyncGenerator<{ path: string; text: string }> {
+): AsyncGenerator<{ path: string; fullPath: string }> {
   const pending = [root];
 
   while (pending.length > 0) {
@@ -62,10 +62,17 @@ export async function* walkTextFiles(
       }
       if (!entry.isFile() || GENERATED_FILES.has(entry.name) || isSecretFile(entry.name)) continue;
 
-      const content = await readText(fullPath);
-      if ("text" in content) {
-        yield { path: relative(root, fullPath).replaceAll("\\", "/"), text: content.text };
-      }
+      yield { path: relative(root, fullPath).replaceAll("\\", "/"), fullPath };
     }
+  }
+}
+
+/** The same files, with their content, leaving out binaries and oversized ones. */
+export async function* walkTextFiles(
+  root: string,
+): AsyncGenerator<{ path: string; text: string }> {
+  for await (const { path, fullPath } of walkFiles(root)) {
+    const content = await readText(fullPath);
+    if ("text" in content) yield { path, text: content.text };
   }
 }

@@ -5,7 +5,8 @@
 import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { MAX_SNIPPET_LINES, READ_SNIPPET_DESCRIPTION, readSnippet } from "../tools/read-snippet.js";
+import { LIST_FILES_DESCRIPTION, listFiles } from "../tools/list-files.js";
+import { MAX_SNIPPET_LINES,READ_SNIPPET_DESCRIPTION, readSnippet } from "../tools/read-snippet.js";
 import { collectRepoStats, REPO_STATS_DESCRIPTION } from "../tools/repo-stats.js";
 import { SEARCH_CODE_DESCRIPTION, searchCode } from "../tools/search-code.js";
 
@@ -36,6 +37,19 @@ export function createRepoMcpServer(root: string): McpServer {
       annotations,
     },
     async ({ top }) => asText(await collectRepoStats(root, { top })),
+  );
+
+  server.registerTool(
+    "list_files",
+    {
+      description: LIST_FILES_DESCRIPTION,
+      inputSchema: z.object({
+        contains: z.string().max(200).optional().describe("Literal text the path must contain"),
+        maxResults: z.number().int().min(1).max(500).optional().describe("Default: 200"),
+      }),
+      annotations,
+    },
+    async ({ contains, maxResults }) => asText(await listFiles(root, { contains, maxResults })),
   );
 
   server.registerTool(
