@@ -27,6 +27,8 @@ export function isSecretFile(filePath: string): boolean {
     .replace(/[. ]+$/, ""); // Windows ignores trailing dots and spaces
 
   if (name === ".env.example") return false;
+  if (name === ".npmrc") return true; // may hold registry tokens
+  if (name.endsWith(".pem") || name.endsWith(".key")) return true; // certificates and private keys
   return name.endsWith(".env") || name.startsWith(".env.");
 }
 

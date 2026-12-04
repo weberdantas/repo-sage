@@ -10,7 +10,7 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 |---|---|---|
 | 0 | Project setup: TypeScript, tooling, secrets handling | ✅ done |
 | 1 | Agent with the Claude Agent SDK + custom tools | ✅ done |
-| 2 | Own MCP server exposing repository search tools | 🚧 in progress (serves `repo_stats` over stdio) |
+| 2 | Own MCP server exposing repository search tools | 🚧 in progress (server and tools ready; the agent doesn't use it yet) |
 | 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ⏳ |
 | 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ⏳ |
 | 5 | Orchestrator rewritten with LangGraph (Python) and compared | ⏳ |
@@ -48,8 +48,21 @@ node dist/mcp/server.js /path/to/repository
 | Tool | What it returns |
 |---|---|
 | `repo_stats` | Files and lines per language, and the largest files (no file contents) |
+| `search_code` | Lines containing a literal text (no regular expressions), with file and line number |
+| `read_snippet` | Up to 200 numbered lines of one file |
 
-The repository directory is a required start-up argument and no tool lets the model change it. No API key is needed to run the server.
+No API key is needed to run the server.
+
+### What the server protects, and what it doesn't
+
+The server enforces its own rules, whatever the client allows:
+
+- The repository directory is a required start-up argument; no tool lets the model change it.
+- Paths outside the repository, absolute paths and symbolic links are refused.
+- Secret files are never listed, searched or read: `.env` variants (except `.env.example`), `.npmrc`, `*.pem` and `*.key`.
+- `.git`, `node_modules` and build output are skipped, as are binary files and files over 1 MB.
+
+It recognizes secrets **by file name only**. A key pasted into a source file, or kept in a file with another name (including ones listed in `.gitignore`), will be returned like any other content.
 
 ## Project layout
 
@@ -58,7 +71,7 @@ src/
   config.ts          shared config (model, API key check)
   agent-options.ts   shared read-only agent configuration
   security/          secret-file protection, its tests and live check
-  tools/             tool logic (`repo_stats`) and the agent's in-process MCP server
+  tools/             tool logic, shared file rules and the agent's in-process MCP server
   mcp/               standalone MCP server over stdio and its protocol tests
   phase1/            Claude Agent SDK basics
 ```
