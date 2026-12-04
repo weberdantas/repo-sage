@@ -11,7 +11,7 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 | 0 | Project setup: TypeScript, tooling, secrets handling | ✅ done |
 | 1 | Agent with the Claude Agent SDK + custom tools | ✅ done |
 | 2 | Own MCP server exposing repository search tools | ✅ done |
-| 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ⏳ |
+| 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | 🚧 in progress |
 | 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ⏳ |
 | 5 | Orchestrator rewritten with LangGraph (Python) and compared | ⏳ |
 | 6 | Polish: diagrams, demo GIF, Docker | ⏳ |
@@ -89,6 +89,18 @@ The server enforces its own rules, whatever the client allows:
 
 It recognizes secrets **by file name only**. A key pasted into a source file, or kept in a file with another name (including ones listed in `.gitignore`), will be returned like any other content.
 
+## Chunking
+
+The first step of retrieval is cutting files into the pieces that will be indexed and cited, each with its path and line range:
+
+| Files | Cut at | Named after |
+|---|---|---|
+| TypeScript, JavaScript, Python | Declarations, found with [tree-sitter](https://tree-sitter.github.io/tree-sitter/); large classes at their methods | The declaration (`Class.method`) |
+| Markdown | Headings | The heading trail (`Guide > Install`) |
+| Everything else | Windows of lines that overlap | (none) |
+
+No chunk exceeds 80 lines or 4000 characters, and only files the repository tools may read are chunked. Indexing and search are not built yet.
+
 ## Project layout
 
 ```
@@ -97,6 +109,7 @@ src/
   agent-options.ts   shared read-only agent configuration
   security/          what counts as a secret, and the live check
   tools/             tool logic and the file rules they share
+  rag/               splitting files into chunks for retrieval
   mcp/               MCP server over stdio, how the agent launches it, protocol tests
   phase1/            Claude Agent SDK basics
 docs/                guides
