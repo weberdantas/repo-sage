@@ -7,9 +7,13 @@ import type { McpStdioServerConfig } from "@anthropic-ai/claude-agent-sdk";
 export const REPO_SERVER_NAME = "repo";
 
 /** Names the agent sees: mcp__<server>__<tool>. */
-export const REPO_TOOLS = ["repo_stats", "list_files", "search_code", "read_snippet"].map(
-  (tool) => `mcp__${REPO_SERVER_NAME}__${tool}`,
-);
+export const REPO_TOOLS = [
+  "repo_stats",
+  "list_files",
+  "search_code",
+  "semantic_search",
+  "read_snippet",
+].map((tool) => `mcp__${REPO_SERVER_NAME}__${tool}`);
 
 export function repoServerConfig(root: string): McpStdioServerConfig {
   // Run from TypeScript sources (tsx) or from the build, matching this module.

@@ -1,9 +1,12 @@
 /**
  * Builds or refreshes the index of a repository. Only files whose content changed
- * are chunked again, and files that disappeared leave the index.
+ * are chunked again, and files that disappeared leave the index. With an
+ * embedder, every chunk that has no vector from it gets one.
  */
+import type { DatabaseSync } from "node:sqlite";
 import { walkTextFiles } from "../tools/repo-files.js";
 import { chunkFile, type Chunk } from "./chunk.js";
+import { toBlob, type Embedder } from "./embedder.js";
 import { contentHash, openIndexForWriting } from "./index-db.js";
 import { identifierParts } from "./words.js";
 
@@ -14,11 +17,51 @@ export interface IndexSummary {
   added: number;
   updated: number;
   removed: number;
+  /** Chunks that got a vector in this run. */
+  embedded: number;
+}
+
+export interface IndexOptions {
+  indexDir?: string;
+  /** Without one, the index only supports text search. */
+  embedder?: Embedder;
+  onEmbedded?: (done: number, total: number) => void;
+}
+
+/**
+ * Vectors are saved one by one: embedding is slow, and an interrupted run
+ * continues from where it stopped.
+ */
+async function embedMissing(
+  db: DatabaseSync,
+  embedder: Embedder,
+  onEmbedded: IndexOptions["onEmbedded"],
+): Promise<number> {
+  const missing = db
+    .prepare(
+      `SELECT c.id, c.path, c.symbol, c.text FROM chunks c
+       LEFT JOIN vectors v ON v.chunk_id = c.id AND v.model = ?
+       WHERE v.chunk_id IS NULL ORDER BY c.id`,
+    )
+    .all(embedder.id);
+  // Matching on the text too: another run may have reused the id meanwhile.
+  const save = db.prepare(
+    `INSERT OR REPLACE INTO vectors (chunk_id, model, vector)
+     SELECT id, ?, ? FROM chunks WHERE id = ? AND text = ?`,
+  );
+
+  for (const [done, row] of missing.entries()) {
+    const title = row.symbol ? `${row.path} ${row.symbol}` : (row.path as string);
+    const vector = await embedder.embedDocument(title, row.text as string);
+    save.run(embedder.id, toBlob(vector), row.id as number, row.text as string);
+    onEmbedded?.(done + 1, missing.length);
+  }
+  return missing.length;
 }
 
 export async function indexRepository(
   root: string,
-  { indexDir }: { indexDir?: string } = {},
+  { indexDir, embedder, onEmbedded }: IndexOptions = {},
 ): Promise<IndexSummary> {
   const db = openIndexForWriting(root, indexDir);
   try {
@@ -39,6 +82,7 @@ export async function indexRepository(
     }
 
     const forget = [
+      db.prepare("DELETE FROM vectors WHERE chunk_id IN (SELECT id FROM chunks WHERE path = ?)"),
       db.prepare("DELETE FROM chunks_fts WHERE rowid IN (SELECT id FROM chunks WHERE path = ?)"),
       db.prepare("DELETE FROM chunks WHERE path = ?"),
       db.prepare("DELETE FROM files WHERE path = ?"),
@@ -70,6 +114,8 @@ export async function indexRepository(
       throw error;
     }
 
+    const embedded = embedder ? await embedMissing(db, embedder, onEmbedded) : 0;
+
     const count = (table: "files" | "chunks") =>
       db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n as number;
 
@@ -79,6 +125,7 @@ export async function indexRepository(
       added,
       updated: changed.length - added,
       removed: known.size,
+      embedded,
     };
   } finally {
     db.close();

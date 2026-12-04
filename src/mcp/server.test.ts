@@ -10,21 +10,27 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
-import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { indexRepository } from "../rag/index-repository.js";
 
 const serverPath = fileURLToPath(new URL("./server.ts", import.meta.url));
 const projectDir = fileURLToPath(new URL("../..", import.meta.url));
 const serverArgs = ["--import", "tsx", serverPath];
 
 let root: string;
+let indexDir: string;
 
 before(() => {
+  indexDir = mkdtempSync(join(tmpdir(), "repo-sage-mcp-index-"));
   root = mkdtempSync(join(tmpdir(), "repo-sage-mcp-"));
   writeFileSync(join(root, "a.ts"), "one\ntwo\n");
   writeFileSync(join(root, ".env"), "SECRET=1\n");
 });
 
-after(() => rmSync(root, { recursive: true, force: true }));
+after(() => {
+  rmSync(root, { recursive: true, force: true });
+  rmSync(indexDir, { recursive: true, force: true });
+});
 
 async function withClient(mode: "legacy" | "auto", run: (client: Client) => Promise<void>) {
   const client = new Client(
@@ -37,6 +43,8 @@ async function withClient(mode: "legacy" | "auto", run: (client: Client) => Prom
       args: [...serverArgs, root],
       cwd: projectDir,
       stderr: "ignore",
+      // Keeps the tests away from the user's indexes and downloaded models.
+      env: { ...getDefaultEnvironment(), REPO_SAGE_INDEX_DIR: indexDir, REPO_SAGE_MODEL_DIR: indexDir },
     }),
   );
   try {
@@ -56,7 +64,7 @@ for (const [mode, era] of [["legacy", "legacy"], ["auto", "modern"]] as const) {
       const { tools } = await client.listTools();
       assert.deepEqual(
         tools.map((tool) => tool.name).sort(),
-        ["list_files", "read_snippet", "repo_stats", "search_code"],
+        ["list_files", "read_snippet", "repo_stats", "search_code", "semantic_search"],
       );
       assert.ok(tools.every((tool) => tool.annotations?.readOnlyHint));
 
@@ -87,6 +95,26 @@ test("searches and reads through the protocol without exposing the .env", async 
     const denied = await textOf("read_snippet", { path: ".env" });
     assert.equal(denied.isError, true);
     assert.doesNotMatch(denied.body, /SECRET=1/);
+  });
+});
+
+test("searches the index through the protocol, and says when there is none", async () => {
+  await withClient("auto", async (client) => {
+    const search = async () => {
+      const result = await client.callTool({ name: "semantic_search", arguments: { query: "two" } });
+      const [block] = result.content;
+      return { isError: result.isError === true, text: block?.type === "text" ? block.text : "" };
+    };
+
+    const missing = await search();
+    assert.equal(missing.isError, true);
+    assert.match(missing.text, /no index yet/);
+
+    await indexRepository(root, { indexDir });
+    const body = JSON.parse((await search()).text);
+    assert.equal(body.mode, "text");
+    assert.match(body.warning, /no embeddings/);
+    assert.deepEqual(body.results, [{ path: "a.ts", startLine: 1, endLine: 2, text: "1: one\n2: two" }]);
   });
 });
 

@@ -1,6 +1,6 @@
 # Using the repo-sage MCP server
 
-The server gives an MCP client read-only access to **one directory**: an overview, a file listing, text search and reading line ranges. It needs Node.js 22.13+ and no API key of its own.
+The server gives an MCP client read-only access to **one directory**: an overview, a file listing, text and semantic search, and reading line ranges. It needs Node.js 22.13+ and no API key of its own.
 
 ## Build it
 
@@ -18,6 +18,14 @@ node <repo-sage>/dist/mcp/server.js <directory-to-explore>
 ```
 
 Use absolute paths for both: clients may start the server from any folder. Run `npm run build` again after pulling new changes, then restart the client.
+
+## Index the directory (for semantic search)
+
+```bash
+npm run index -- /path/to/your/project
+```
+
+Run it from the repo-sage folder, with the same directory you give the server. The first run downloads the embedding model (about 207 MB). Run it again after the project changes. The other tools work without an index.
 
 ## Claude Code
 
@@ -67,6 +75,7 @@ Quit Claude Desktop completely and open it again. If the server doesn't show up,
 | `repo_stats` | `top?` (1–20) | Files and lines per language, largest files |
 | `list_files` | `contains?`, `maxResults?` (up to 500) | File paths |
 | `search_code` | `query`, `caseSensitive?`, `maxResults?` (up to 100) | File, line number and line, for a literal text |
+| `semantic_search` | `query`, `maxResults?` (up to 15) | Relevant passages with file and line numbers |
 | `read_snippet` | `path`, `startLine?`, `endLine?` | Up to 200 numbered lines |
 
 ## Before pointing it at a real project
@@ -83,3 +92,5 @@ Quit Claude Desktop completely and open it again. If the server doesn't show up,
 | `Cannot find module ... server.js` | The project wasn't built, or the path is not absolute |
 | The client can't run `node` | Use the full path to the Node executable as `command` |
 | New tools don't appear | Rebuild, then restart the client |
+| `semantic_search` says there is no index | Run the index command on that exact directory |
+| Its results say `"mode": "text"` | The `warning` field says why: usually the index was built with `--text-only` |
