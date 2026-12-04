@@ -56,7 +56,7 @@ for (const [mode, era] of [["legacy", "legacy"], ["auto", "modern"]] as const) {
       const { tools } = await client.listTools();
       assert.deepEqual(
         tools.map((tool) => tool.name).sort(),
-        ["read_snippet", "repo_stats", "search_code"],
+        ["list_files", "read_snippet", "repo_stats", "search_code"],
       );
       assert.ok(tools.every((tool) => tool.annotations?.readOnlyHint));
 

@@ -1,10 +1,10 @@
 /**
  * Phase 1 — "hello, agent".
  *
- * The smallest useful agent: it explores a directory using read-only tools
- * (Read, Glob, Grep) and answers a question about it. The goal here is to
- * SEE the agent loop: every assistant message and tool call is printed as the
- * agent works.
+ * The smallest useful agent: it explores a directory using the read-only tools
+ * of our MCP server and answers a question about it. The goal here is to SEE
+ * the agent loop: every assistant message and tool call is printed as the agent
+ * works.
  *
  * Run:  npm run hello -- "What does this project do?"
  */
@@ -20,12 +20,19 @@ const question =
 
 const stream = query({
   prompt: question,
-  // REPO_TOOLS=off runs the agent without our custom tools, for comparison.
-  options: readOnlyAgentOptions(process.cwd(), { repoTools: process.env.REPO_TOOLS !== "off" }),
+  options: readOnlyAgentOptions(process.cwd()),
 });
 
 for await (const message of stream) {
-  if (message.type === "assistant") {
+  if (message.type === "system" && message.subtype === "init") {
+    // Without the server the agent has no tools and could only guess.
+    const down = message.mcp_servers.filter((server) => server.status !== "connected");
+    if (down.length > 0) {
+      console.error(`MCP server not connected: ${JSON.stringify(down)}`);
+      process.exitCode = 1;
+      break;
+    }
+  } else if (message.type === "assistant") {
     for (const block of message.message.content) {
       if (block.type === "text" && block.text.trim()) {
         console.log(`\n[assistant] ${block.text.trim()}`);

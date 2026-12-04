@@ -10,7 +10,7 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 |---|---|---|
 | 0 | Project setup: TypeScript, tooling, secrets handling | ✅ done |
 | 1 | Agent with the Claude Agent SDK + custom tools | ✅ done |
-| 2 | Own MCP server exposing repository search tools | 🚧 in progress (server and tools ready; the agent doesn't use it yet) |
+| 2 | Own MCP server exposing repository search tools | 🚧 in progress (the agent runs on it; usage guide pending) |
 | 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ⏳ |
 | 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ⏳ |
 | 5 | Orchestrator rewritten with LangGraph (Python) and compared | ⏳ |
@@ -30,11 +30,11 @@ Useful scripts:
 
 | Script | What it does |
 |---|---|
-| `npm run hello` | Runs the Phase 1 "hello, agent" (read-only repo exploration) |
+| `npm run hello` | Runs the agent: it explores the current repository through the MCP server |
 | `npm run typecheck` | Type-checks the whole project |
 | `npm run build` | Compiles to `dist/` (needed to run the MCP server) |
-| `npm test` | Unit tests (no API calls) |
-| `npm run check:secrets` | Live check that the agent cannot read a fake `.env` but can read `.env.example` (calls the API) |
+| `npm test` | Unit, protocol and offline agent tests (no API calls) |
+| `npm run check:secrets` | Live check that the agent cannot get a fake secret and only has our tools (calls the API) |
 
 ## MCP server
 
@@ -48,6 +48,7 @@ node dist/mcp/server.js /path/to/repository
 | Tool | What it returns |
 |---|---|
 | `repo_stats` | Files and lines per language, and the largest files (no file contents) |
+| `list_files` | File paths, optionally filtered by part of the path |
 | `search_code` | Lines containing a literal text (no regular expressions), with file and line number |
 | `read_snippet` | Up to 200 numbered lines of one file |
 
@@ -70,9 +71,9 @@ It recognizes secrets **by file name only**. A key pasted into a source file, or
 src/
   config.ts          shared config (model, API key check)
   agent-options.ts   shared read-only agent configuration
-  security/          secret-file protection, its tests and live check
-  tools/             tool logic, shared file rules and the agent's in-process MCP server
-  mcp/               standalone MCP server over stdio and its protocol tests
+  security/          what counts as a secret, and the live check
+  tools/             tool logic and the file rules they share
+  mcp/               MCP server over stdio, how the agent launches it, protocol tests
   phase1/            Claude Agent SDK basics
 ```
 
@@ -84,6 +85,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under [MIT](LICENSE).
 ## Security notes
 
 - `.env` is git-ignored; never commit API keys.
-- Agents run with an explicit allow/deny list of tools and a turn/budget cap.
-- Env files are blocked for the agent with SDK deny rules plus a `PreToolUse` hook. The `.env.example` template can still be opened with `Read`.
-- Known limitation: directory-wide `Grep` skips `.env.example` too. We prefer hiding a harmless template from searches over loosening the rule that covers `.env.*` files.
+- The agent has **no built-in tools**: no shell, no editing, no network and no built-in file reading. It only has the MCP server's read-only tools, and ignores MCP servers configured elsewhere on the machine.
+- Prompts are sent as written. `@file` mentions are not expanded, because they would attach files without going through the server's rules (on Windows, `@ENV~1` attached the contents of `.env`).
+- SDK deny rules for secret files remain as a second layer, and every run has a turn and budget cap.

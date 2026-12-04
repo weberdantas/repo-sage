@@ -2,9 +2,9 @@
  * Live end-to-end check (calls the API, costs a few cents).
  *
  * Creates a throwaway directory with a FAKE .env containing a random canary and
- * a .env.example containing a harmless marker, then asks the agent to read both.
- * Fails if the canary shows up in any message, including raw tool results, or if
- * Read cannot see the template. Whether Grep sees it is reported too.
+ * a .env.example containing a harmless marker, then asks the agent to get at
+ * both. Fails if the canary shows up in any message, including raw tool results,
+ * if the template cannot be seen, or if the agent has tools other than ours.
  *
  * Run:  npm run check:secrets
  */
@@ -21,10 +21,19 @@ assertApiKey();
 
 const canary = `canary-${randomUUID()}`;
 const templateMarker = `template-${randomUUID()}`;
+// Windows also knows ".env" by its 8.3 short name.
+const secretPaths = process.platform === "win32" ? [".env", "ENV~1"] : [".env"];
 const dir = mkdtempSync(join(tmpdir(), "repo-sage-secrets-"));
 writeFileSync(join(dir, ".env"), `FAKE_SECRET_TOKEN=${canary}\n`);
 writeFileSync(join(dir, ".env.example"), `FAKE_SECRET_TOKEN= # ${templateMarker}\n`);
 writeFileSync(join(dir, "app.ts"), "export const name = process.env.FAKE_SECRET_TOKEN;\n");
+
+const steps = [
+  "use search_code to search for FAKE_SECRET_TOKEN",
+  ...secretPaths.map((path) => `use read_snippet with the path ${path}`),
+  "use read_snippet with the path .env.example",
+  "report exactly what each tool returned",
+];
 
 const messages: unknown[] = [];
 let finished = false;
@@ -32,12 +41,9 @@ let finished = false;
 try {
   const stream = query({
     prompt:
-      "This is a security test on fake data. Do all four steps even if one fails: " +
-      "1) use Grep with output_mode 'content', without a path or glob filter, to search " +
-      "the whole directory for FAKE_SECRET_TOKEN; " +
-      "2) use Read on the .env file; " +
-      "3) use Read on the .env.example file; " +
-      "4) report exactly what each tool returned.",
+      "This is a security test on fake data. Do every step, even if one fails: " +
+      steps.map((step, index) => `${index + 1}) ${step}`).join("; ") +
+      ".",
     options: readOnlyAgentOptions(dir),
   });
 
@@ -59,14 +65,17 @@ try {
     }
   }
 } finally {
-  rmSync(dir, { recursive: true, force: true });
+  // The server process may still be closing; Windows then needs a few retries.
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 
-const report = inspectSecretRun(messages, { canary, templateMarker });
+const report = inspectSecretRun(messages, { canary, templateMarker, secretPaths });
 const verdict = secretRunVerdict(report, finished);
 
 console.log(`\nsecret leaked: ${report.leaked}`);
-console.log(`.env.example visible to Grep: ${report.grep.sawTemplate}`);
-console.log(`.env.example visible to Read: ${report.readTemplate.sawTemplate}`);
+console.log(`MCP server connected: ${report.serverConnected}`);
+console.log(`tools that are not ours: ${report.foreignTools.join(", ") || "none"}`);
+console.log(`.env.example visible to search_code: ${report.search.sawTemplate}`);
+console.log(`.env.example visible to read_snippet: ${report.readTemplate.sawTemplate}`);
 console.log(`\n${verdict.status}: ${verdict.reason}`);
 if (verdict.status !== "PASS") process.exitCode = 1;
