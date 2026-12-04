@@ -7,6 +7,7 @@
  */
 import { realpathSync, statSync } from "node:fs";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { createLocalEmbedder } from "../rag/local-embedder.js";
 import { createRepoMcpServer } from "./create-server.js";
 
 function resolveRoot(argument: string | undefined): string {
@@ -27,7 +28,10 @@ try {
   process.exit(1);
 }
 
-serveStdio(() => createRepoMcpServer(root), {
+// The server never downloads the model, and loads it only on the first search.
+const embedder = createLocalEmbedder();
+
+serveStdio(() => createRepoMcpServer(root, { embedder }), {
   onerror: (error) => console.error(`repo-sage: ${error.message}`),
 });
 console.error(`repo-sage: serving ${root} over stdio`);

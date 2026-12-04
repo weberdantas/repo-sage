@@ -9,7 +9,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { DatabaseSync } from "node:sqlite";
 
 /** Change it when the tables or the chunking change: old indexes are then rebuilt. */
-const INDEX_VERSION = "1";
+const INDEX_VERSION = "2";
 
 export function defaultIndexDir(): string {
   return process.env.REPO_SAGE_INDEX_DIR || join(homedir(), ".repo-sage", "indexes");
@@ -51,6 +51,7 @@ export function openIndexForWriting(root: string, indexDir?: string): DatabaseSy
   if (version(db) !== INDEX_VERSION) {
     db.exec(`
       BEGIN;
+      DROP TABLE IF EXISTS vectors;
       DROP TABLE IF EXISTS chunks_fts;
       DROP TABLE IF EXISTS chunks;
       DROP TABLE IF EXISTS files;
@@ -67,6 +68,7 @@ export function openIndexForWriting(root: string, indexDir?: string): DatabaseSy
         text TEXT NOT NULL
       );
       CREATE INDEX chunks_by_path ON chunks (path);
+      CREATE TABLE vectors (chunk_id INTEGER PRIMARY KEY, model TEXT NOT NULL, vector BLOB NOT NULL);
       CREATE VIRTUAL TABLE chunks_fts USING fts5 (
         symbol, path, text, parts, tokenize = 'unicode61 remove_diacritics 2'
       );
@@ -80,7 +82,8 @@ export function openIndexForWriting(root: string, indexDir?: string): DatabaseSy
 
 export function openIndexForReading(root: string, indexDir?: string): DatabaseSync {
   const path = indexPathFor(root, indexDir);
-  const rebuild = `run: npm run index -- "${resolve(root)}"`;
+  // No absolute path here: the message may be shown to a model.
+  const rebuild = "run: npm run index -- <repository-directory>";
   if (!existsSync(path)) throw new Error(`this repository has no index yet; ${rebuild}`);
 
   const db = new DatabaseSync(path, { readOnly: true });

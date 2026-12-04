@@ -69,14 +69,14 @@ test("keeps secret files out of the index", async () => {
 });
 
 test("updates only what changed", async () => {
-  assert.deepEqual(await index(), { files: 3, chunks: 3, added: 3, updated: 0, removed: 0 });
-  assert.deepEqual(await index(), { files: 3, chunks: 3, added: 0, updated: 0, removed: 0 });
+  assert.deepEqual(await index(), { files: 3, chunks: 3, added: 3, updated: 0, removed: 0, embedded: 0 });
+  assert.deepEqual(await index(), { files: 3, chunks: 3, added: 0, updated: 0, removed: 0, embedded: 0 });
 
   write("src/reader.ts", "export function openDocument() {}");
   write("src/new.ts", "export const fresh = true;");
   rmSync(join(root, "src", "other.ts"));
 
-  assert.deepEqual(await index(), { files: 3, chunks: 3, added: 1, updated: 1, removed: 1 });
+  assert.deepEqual(await index(), { files: 3, chunks: 3, added: 1, updated: 1, removed: 1, embedded: 0 });
   assert.deepEqual(await paths("openDocument"), ["src/reader.ts"]);
   assert.deepEqual(await paths("readSnippet"), []);
 });

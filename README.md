@@ -24,7 +24,7 @@ flowchart LR
   clients["Claude Code,<br/>Claude Desktop,<br/>any MCP client"]
 
   subgraph server["repo-sage MCP server"]
-    tools["repo_stats · list_files<br/>search_code · read_snippet"]
+    tools["repo_stats · list_files · search_code<br/>semantic_search · read_snippet"]
     rules["File rules:<br/>stay inside the root,<br/>never expose secret files"]
     tools --> rules
   end
@@ -56,7 +56,7 @@ Useful scripts:
 | `npm run typecheck` | Type-checks the whole project |
 | `npm run build` | Compiles to `dist/` (needed to run the MCP server) |
 | `npm test` | Unit, protocol and offline agent tests (no API calls) |
-| `npm run index -- <directory>` | Builds or refreshes the search index of a directory |
+| `npm run index -- <directory>` | Builds or refreshes the search index of a directory (downloads the embedding model once) |
 | `npm run search -- <directory> <query>` | Shows what a query retrieves from that index |
 | `npm run check:secrets` | Live check that the agent cannot get a fake secret and only has our tools (calls the API) |
 
@@ -76,6 +76,7 @@ See **[Using the MCP server](docs/using-the-mcp-server.md)** to set it up in Cla
 | `repo_stats` | Files and lines per language, and the largest files (no file contents) |
 | `list_files` | File paths, optionally filtered by part of the path |
 | `search_code` | Lines containing a literal text (no regular expressions), with file and line number |
+| `semantic_search` | Passages relevant to a description, with file and line numbers (needs an [index](#indexing-and-search)) |
 | `read_snippet` | Up to 200 numbered lines of one file |
 
 No API key is needed to run the server.
@@ -110,11 +111,20 @@ npm run index -- /path/to/repository
 npm run search -- /path/to/repository where are secret files blocked
 ```
 
-The index is a SQLite database (Node's built-in `node:sqlite`) searched by full text and ranked with BM25. Names such as `readSnippet` also match the words `read` and `snippet`. Running `index` again only processes the files that changed. No API key is needed and nothing leaves your machine.
+Search is **hybrid**: two rankings, fused with [Reciprocal Rank Fusion](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf).
 
+| Ranking | Good at | How |
+|---|---|---|
+| By words | Exact names | SQLite full-text search (BM25); `readSnippet` also matches `read` and `snippet` |
+| By meaning | Descriptions, other languages | Cosine similarity between embeddings |
+
+Embeddings come from [EmbeddingGemma 2](https://huggingface.co/onnx-community/embeddinggemma-2-ONNX) (Apache-2.0) running **on your CPU**: no API key, and nothing is sent anywhere to index or search. What the agent or another MCP client retrieves still goes to its model.
+
+- The first `index` run downloads about 207 MB to `~/.repo-sage/models` (override with `REPO_SAGE_MODEL_DIR`). Only that command downloads it; searching never does. `--text-only` skips the model altogether.
+- Indexing this repository (278 chunks) took about 40 seconds on the development machine; with the model loaded, expect about 1.2 GB of memory. Running it again only processes what changed.
 - The index **holds a copy of file contents**. It is kept outside the indexed repository, in `~/.repo-sage/indexes` (override with `REPO_SAGE_INDEX_DIR`). Delete the file to discard it.
 - A result is only returned if its file can still be read under the current rules and has not changed since it was indexed. Otherwise the file is reported as out of date.
-- Search is lexical for now: it matches words, not meaning. Embeddings and the MCP tool come next.
+- Ranking quality has not been measured yet: that is what the evals phase is for.
 
 ## Project layout
 
@@ -124,7 +134,7 @@ src/
   agent-options.ts   shared read-only agent configuration
   security/          what counts as a secret, and the live check
   tools/             tool logic and the file rules they share
-  rag/               chunking, the search index and its command line
+  rag/               chunking, embeddings, the search index and its command line
   mcp/               MCP server over stdio, how the agent launches it, protocol tests
   phase1/            Claude Agent SDK basics
 docs/                guides

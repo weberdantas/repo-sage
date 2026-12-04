@@ -5,10 +5,12 @@
 import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { Embedder } from "../rag/embedder.js";
 import { LIST_FILES_DESCRIPTION, listFiles } from "../tools/list-files.js";
 import { MAX_SNIPPET_LINES,READ_SNIPPET_DESCRIPTION, readSnippet } from "../tools/read-snippet.js";
 import { collectRepoStats, REPO_STATS_DESCRIPTION } from "../tools/repo-stats.js";
 import { SEARCH_CODE_DESCRIPTION, searchCode } from "../tools/search-code.js";
+import { SEMANTIC_SEARCH_DESCRIPTION, semanticSearch } from "../tools/semantic-search.js";
 
 // Same relative path from src/mcp (tsx) and dist/mcp (built).
 const { version } = createRequire(import.meta.url)("../../package.json") as { version: string };
@@ -24,7 +26,10 @@ const asText = (value: unknown) => ({
  * `root` is chosen by whoever starts the server, never by the model: no tool
  * takes it as an argument.
  */
-export function createRepoMcpServer(root: string): McpServer {
+export function createRepoMcpServer(
+  root: string,
+  { embedder }: { embedder?: Embedder } = {},
+): McpServer {
   const server = new McpServer({ name: "repo-sage", version });
 
   server.registerTool(
@@ -65,6 +70,20 @@ export function createRepoMcpServer(root: string): McpServer {
     },
     async ({ query, caseSensitive, maxResults }) =>
       asText(await searchCode(root, query, { caseSensitive, maxResults })),
+  );
+
+  server.registerTool(
+    "semantic_search",
+    {
+      description: SEMANTIC_SEARCH_DESCRIPTION,
+      inputSchema: z.object({
+        query: z.string().min(1).max(500).describe("What you are looking for, in plain words"),
+        maxResults: z.number().int().min(1).max(15).optional().describe("Default: 5"),
+      }),
+      annotations,
+    },
+    async ({ query, maxResults }) =>
+      asText(await semanticSearch(root, query, { maxResults, embedder })),
   );
 
   server.registerTool(
