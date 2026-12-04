@@ -39,7 +39,8 @@ function allowedSegments(root: string, target: string, requested: string): strin
   return segments;
 }
 
-async function resolveFile(root: string, requested: string): Promise<string> {
+/** The real path of a file the tools may read, or an error saying why they may not. */
+export async function resolveReadableFile(root: string, requested: string): Promise<string> {
   // Absolute paths are refused before touching the filesystem: on Windows, merely
   // looking up a network path can send credentials to another machine.
   if (isAbsolute(requested)) throw new Error(`use a path relative to the repository: ${requested}`);
@@ -83,7 +84,7 @@ export async function readSnippet(
     throw new Error("endLine must not be smaller than startLine");
   }
 
-  const file = await resolveFile(root, path);
+  const file = await resolveReadableFile(root, path);
   const content = await readText(file);
   if ("skipped" in content) throw new Error(`cannot read ${path}: the file is ${content.skipped}`);
 

@@ -32,3 +32,9 @@ jobs:
       - run: npm run build
       # The built server must start, then exit cleanly when its input closes.
       - run: timeout 20 node dist/mcp/server.js . < /dev/null
+      # The built index command must work on a real repository: this one.
+      - run: |
+          node dist/rag/cli.js index .
+          node dist/rag/cli.js search . "secret files"
+        env:
+          REPO_SAGE_INDEX_DIR: ${{ runner.temp }}/indexes

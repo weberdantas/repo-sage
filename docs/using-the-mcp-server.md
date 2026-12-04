@@ -1,6 +1,6 @@
 # Using the repo-sage MCP server
 
-The server gives an MCP client read-only access to **one directory**: an overview, a file listing, text search and reading line ranges. It needs Node.js 22+ and no API key of its own.
+The server gives an MCP client read-only access to **one directory**: an overview, a file listing, text search and reading line ranges. It needs Node.js 22.13+ and no API key of its own.
 
 ## Build it
 
