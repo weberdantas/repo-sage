@@ -78,6 +78,7 @@ test("the agent starts with only our tools and attaches no mentioned file", { ti
 
   assert.deepEqual([...tools].sort(), [...REPO_TOOLS].sort());
   assert.deepEqual(servers.map((server) => server.status), ["connected"]);
+  assert.ok(requests.some((body) => body.includes("path:startLine-endLine"))); // asked to cite
 
   const sent = requests.join("\n");
   assert.match(sent, /Look at @app\.ts/); // the prompt went out, as written

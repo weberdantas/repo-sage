@@ -11,7 +11,7 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 | 0 | Project setup: TypeScript, tooling, secrets handling | ✅ done |
 | 1 | Agent with the Claude Agent SDK + custom tools | ✅ done |
 | 2 | Own MCP server exposing repository search tools | ✅ done |
-| 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | 🚧 in progress |
+| 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ✅ done |
 | 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ⏳ |
 | 5 | Orchestrator rewritten with LangGraph (Python) and compared | ⏳ |
 | 6 | Polish: diagrams, demo GIF, Docker | ⏳ |
@@ -30,10 +30,14 @@ flowchart LR
   end
 
   repo[("Repository<br/>directory")]
+  indexer["index command<br/>chunk and embed<br/>(runs locally)"]
+  index[("Search index<br/>outside the repository")]
 
   agent -- "stdio" --> tools
   clients -- "stdio" --> tools
   rules -- "read only" --> repo
+  repo --> indexer --> index
+  tools -- "semantic_search" --> index
 ```
 
 The agent has no built-in tools: what it can see in a repository is exactly what the server returns.
@@ -45,6 +49,7 @@ Requirements: Node.js 22.13+.
 ```bash
 npm install
 cp .env.example .env   # then put your ANTHROPIC_API_KEY in .env
+npm run index -- .     # optional: enables search by meaning (downloads about 207 MB once)
 npm run hello -- "What does this project do?"
 ```
 
@@ -52,7 +57,7 @@ Useful scripts:
 
 | Script | What it does |
 |---|---|
-| `npm run hello` | Runs the agent: it explores the current repository through the MCP server |
+| `npm run hello` | Runs the agent: it explores the current repository through the MCP server and checks its citations |
 | `npm run typecheck` | Type-checks the whole project |
 | `npm run build` | Compiles to `dist/` (needed to run the MCP server) |
 | `npm test` | Unit, protocol and offline agent tests (no API calls) |
@@ -126,12 +131,19 @@ Embeddings come from [EmbeddingGemma 2](https://huggingface.co/onnx-community/em
 - A result is only returned if its file can still be read under the current rules and has not changed since it was indexed. Otherwise the file is reported as out of date.
 - Ranking quality has not been measured yet: that is what the evals phase is for.
 
+## Answers with citations
+
+The agent is asked to back its claims with citations such as `src/rag/rank.ts:9-18`, citing only lines a tool showed it. After the answer, `npm run hello` checks every citation against the repository and lists the wrong ones: a file that doesn't exist or may not be read, or lines past its end.
+
+The check proves that the cited lines **exist**, not that they support the claim. Measuring that is part of the evals phase.
+
 ## Project layout
 
 ```
 src/
   config.ts          shared config (model, API key check)
   agent-options.ts   shared read-only agent configuration
+  citations.ts       checking the citations of an answer
   security/          what counts as a secret, and the live check
   tools/             tool logic and the file rules they share
   rag/               chunking, embeddings, the search index and its command line

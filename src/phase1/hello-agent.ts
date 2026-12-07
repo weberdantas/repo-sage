@@ -4,12 +4,13 @@
  * The smallest useful agent: it explores a directory using the read-only tools
  * of our MCP server and answers a question about it. The goal here is to SEE
  * the agent loop: every assistant message and tool call is printed as the agent
- * works.
+ * works. At the end, the citations in the answer are checked against the files.
  *
  * Run:  npm run hello -- "What does this project do?"
  */
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { readOnlyAgentOptions } from "../agent-options.js";
+import { checkCitations, citationReport } from "../citations.js";
 import { assertApiKey } from "../config.js";
 
 assertApiKey();
@@ -42,6 +43,8 @@ for await (const message of stream) {
     }
   } else if (message.type === "result") {
     if (message.subtype === "success") {
+      console.log(`
+${citationReport(await checkCitations(process.cwd(), message.result))}`);
       console.log(
         `\n--- done: ${message.num_turns} turns, ~$${message.total_cost_usd.toFixed(4)} ---`,
       );

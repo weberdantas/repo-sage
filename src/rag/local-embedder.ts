@@ -2,6 +2,7 @@
  * EmbeddingGemma 2 running on this machine. Only the text model is used. The
  * library is loaded on first use, so nothing pays for it until a vector is needed.
  */
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Embedder } from "./embedder.js";
@@ -15,6 +16,19 @@ export const DOWNLOAD_SIZE = "about 207 MB";
 
 export function defaultModelDir(): string {
   return process.env.REPO_SAGE_MODEL_DIR || join(homedir(), ".repo-sage", "models");
+}
+
+/** Everything the library fetches for the text model. */
+const FILES = [
+  "config.json",
+  "tokenizer.json",
+  "tokenizer_config.json",
+  "onnx/model_q4.onnx",
+  "onnx/model_q4.onnx_data",
+];
+
+export function isModelDownloaded(modelDir = defaultModelDir()): boolean {
+  return FILES.every((file) => existsSync(join(modelDir, MODEL, REVISION, file)));
 }
 
 export function createLocalEmbedder({

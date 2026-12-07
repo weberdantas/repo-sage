@@ -10,6 +10,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { semanticSearch } from "../tools/semantic-search.js";
 import { fromBlob, toBlob, type Embedder } from "./embedder.js";
 import { indexRepository } from "./index-repository.js";
+import { isModelDownloaded } from "./local-embedder.js";
 import { fuseRankings } from "./rank.js";
 import { searchIndex } from "./search-index.js";
 
@@ -51,6 +52,10 @@ beforeEach(() => {
 });
 
 afterEach(() => rmSync(base, { recursive: true, force: true }));
+
+test("knows when the model still has to be downloaded", () => {
+  assert.equal(isModelDownloaded(indexDir), false);
+});
 
 test("round-trips a vector through the database format", () => {
   const vector = Float32Array.from([0.5, -0.25, 1]);
