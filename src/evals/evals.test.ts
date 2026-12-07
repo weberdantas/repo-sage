@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import { compareToBaseline, parseBaseline, summarize } from "./baseline.js";
 import { parseDataset, type Dataset } from "./dataset.js";
 import { mean, scoreHits } from "./metrics.js";
 import { evaluateRetrieval } from "./retrieval.js";
@@ -81,6 +82,47 @@ test("evaluates the files of the ref, not the working tree", async () => {
 test("stops on an answer key that does not match the corpus", async () => {
   const wrong = { ...question, evidence: [["time.ts :: function renamed"]] };
   await assert.rejects(evaluateRetrieval(repository, { corpus: "v1", questions: [wrong] }), /found 0/);
+});
+
+const result = (mode: "text" | "hybrid", recall: number, reciprocalRank: number) => ({
+  id: "q",
+  category: "exact" as const,
+  split: "dev" as const,
+  mode,
+  retrieved: [],
+  recall,
+  fileRecall: 1,
+  reciprocalRank,
+});
+const baseline = summarize("v1", [result("text", 0.5, 0.5), result("hybrid", 0.75, 0.5)]);
+const compare = (...results: ReturnType<typeof result>[]) => compareToBaseline(baseline, summarize("v1", results));
+
+test("fails on any drop in recall, in either search", () => {
+  assert.deepEqual(compare(result("text", 0.5, 0.5), result("hybrid", 0.7, 0.5)), {
+    worse: ["hybrid recall: 0.75 -> 0.7"],
+    better: [],
+  });
+});
+
+test("tolerates a small change of order and reports improvements", () => {
+  assert.deepEqual(compare(result("text", 1, 0.48), result("hybrid", 0.75, 0.47)), {
+    worse: ["hybrid reciprocalRank: 0.5 -> 0.47"],
+    better: ["text recall: 0.5 -> 1"],
+  });
+});
+
+test("compares only the searches that ran, and only like with like", () => {
+  assert.deepEqual(compare(result("text", 0.5, 0.5)), { worse: [], better: [] });
+  assert.throws(() => compareToBaseline(baseline, summarize("v2", [result("text", 1, 1)])), /corpus v1/);
+});
+
+test("keeps the shipped baseline in step with the shipped dataset", () => {
+  const read = (name: string) => readFileSync(new URL(`../../evals/${name}`, import.meta.url), "utf8");
+  const dataset = parseDataset(read("questions.json"));
+  const shipped = parseBaseline(read("baseline.json"));
+  assert.equal(shipped.corpus, dataset.corpus);
+  assert.equal(shipped.questions, dataset.questions.filter((q) => q.evidence.length > 0).length);
+  assert.ok(shipped.modes.hybrid);
 });
 
 test("keeps the shipped dataset valid, with both splits", () => {

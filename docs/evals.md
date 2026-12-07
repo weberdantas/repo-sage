@@ -32,6 +32,19 @@ It needs no API key. It indexes a fresh copy of the corpus and runs each questio
 | files | The same, counting any passage of the right file |
 | MRR | 1 / position of the first useful passage, averaged |
 
+## In CI
+
+Every pull request runs the eval and fails if search got worse than [`evals/baseline.json`](../evals/baseline.json):
+
+```bash
+npm run eval:retrieval -- --check
+```
+
+- Any drop in recall@5 fails, in either search. MRR may drop by up to 0.02, about one passage moving down one position in the top 5.
+- A change that makes the numbers worse on purpose, or better, records the new ones with `npm run eval:retrieval -- --update-baseline`. The diff of that file is where the review sees it.
+- The comparison is of totals, holdout included, so no individual holdout result is shown.
+- CI downloads the embedding model once and caches it.
+
 ## Baseline (v0.3.0)
 
 26 questions with evidence:

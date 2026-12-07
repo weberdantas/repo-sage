@@ -12,7 +12,7 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 | 1 | Agent with the Claude Agent SDK + custom tools | ✅ done |
 | 2 | Own MCP server exposing repository search tools | ✅ done |
 | 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ✅ done |
-| 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | 🚧 retrieval measured |
+| 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | 🚧 retrieval measured and checked in CI |
 | 5 | Orchestrator rewritten with LangGraph (Python) and compared | ⏳ |
 | 6 | Polish: diagrams, demo GIF, Docker | ⏳ |
 
@@ -130,7 +130,7 @@ Embeddings come from [EmbeddingGemma 2](https://huggingface.co/onnx-community/em
 - Indexing this repository (278 chunks) took about 40 seconds on the development machine; with the model loaded, expect about 1.2 GB of memory. Running it again only processes what changed.
 - The index **holds a copy of file contents**. It is kept outside the indexed repository, in `~/.repo-sage/indexes` (override with `REPO_SAGE_INDEX_DIR`). Delete the file to discard it.
 - A result is only returned if its file can still be read under the current rules and has not changed since it was indexed. Otherwise the file is reported as out of date.
-- Ranking quality is measured by the [retrieval eval](docs/evals.md): hybrid search finds 71% of the needed evidence in its top 5 passages, against 60% by words only.
+- Ranking quality is measured by the [retrieval eval](docs/evals.md): hybrid search finds 71% of the needed evidence in its top 5 passages, against 60% by words only. CI fails a pull request that lowers these numbers.
 
 ## Answers with citations
 
@@ -151,7 +151,7 @@ src/
   evals/             eval runner and metrics
   mcp/               MCP server over stdio, how the agent launches it, protocol tests
   phase1/            Claude Agent SDK basics
-evals/               eval dataset
+evals/               eval dataset and baseline
 docs/                guides and eval results
 ```
 

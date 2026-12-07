@@ -41,3 +41,27 @@ jobs:
           node dist/rag/cli.js search . "secret files" --text-only
         env:
           REPO_SAGE_INDEX_DIR: ${{ runner.temp }}/indexes
+
+  retrieval:
+    name: Retrieval eval
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The eval reads its frozen corpus from a git tag.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          # The model runs on CPU: skip the optional GPU binaries.
+          ONNXRUNTIME_NODE_INSTALL: skip
+      # About 207 MB. The key changes with the file that pins the model revision.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.repo-sage/models
+          key: embedding-model-${{ hashFiles('src/rag/local-embedder.ts') }}
+      # Fails when search ranks worse than evals/baseline.json. No API key needed.
+      - run: npm run eval:retrieval -- --check --download-model
