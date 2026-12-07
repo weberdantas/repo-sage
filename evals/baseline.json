@@ -1,0 +1,17 @@
+{
+  "corpus": "v0.3.0",
+  "top": 5,
+  "questions": 26,
+  "modes": {
+    "text": {
+      "recall": 0.5962,
+      "fileRecall": 0.6923,
+      "reciprocalRank": 0.4051
+    },
+    "hybrid": {
+      "recall": 0.7115,
+      "fileRecall": 0.8077,
+      "reciprocalRank": 0.5763
+    }
+  }
+}
