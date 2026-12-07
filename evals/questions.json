@@ -1,0 +1,473 @@
+{
+  "corpus": "v0.3.0",
+  "questions": [
+    {
+      "id": "exact-secret-check",
+      "category": "exact",
+      "split": "dev",
+      "question": "Where is isSecretFile defined?",
+      "evidence": [
+        [
+          "src/security/secrets.ts :: export function isSecretFile"
+        ]
+      ],
+      "answer": [
+        "It is in src/security/secrets.ts."
+      ]
+    },
+    {
+      "id": "exact-chunk-limit",
+      "category": "exact",
+      "split": "holdout",
+      "question": "Qual é o valor de MAX_CHUNK_LINES?",
+      "evidence": [
+        [
+          "src/rag/fit.ts :: export const MAX_CHUNK_LINES"
+        ]
+      ],
+      "answer": [
+        "80 lines."
+      ]
+    },
+    {
+      "id": "exact-fuse-rankings",
+      "category": "exact",
+      "split": "dev",
+      "question": "O que a função fuseRankings faz?",
+      "evidence": [
+        [
+          "src/rag/rank.ts :: export function fuseRankings"
+        ]
+      ],
+      "answer": [
+        "Combines several rankings by position only, with Reciprocal Rank Fusion.",
+        "Each item scores the sum of 1 / (K + position), with K = 60."
+      ]
+    },
+    {
+      "id": "exact-default-model",
+      "category": "exact",
+      "split": "holdout",
+      "question": "Which model do the agents use by default, and how can it be changed?",
+      "evidence": [
+        [
+          "src/config.ts :: export const DEFAULT_MODEL",
+          ".env.example :: # AGENT_MODEL="
+        ]
+      ],
+      "answer": [
+        "The default is claude-sonnet-5-5.",
+        "The AGENT_MODEL environment variable overrides it."
+      ]
+    },
+    {
+      "id": "exact-snippet-limit",
+      "category": "exact",
+      "split": "dev",
+      "question": "Quantas linhas o read_snippet devolve no máximo por chamada?",
+      "evidence": [
+        [
+          "src/tools/read-snippet.ts :: export const MAX_SNIPPET_LINES",
+          "src/tools/read-snippet.ts :: export const READ_SNIPPET_DESCRIPTION",
+          "README.md :: | `read_snippet` | Up to 200 numbered lines",
+          "docs/using-the-mcp-server.md :: | `read_snippet` |"
+        ]
+      ],
+      "answer": [
+        "200 lines."
+      ]
+    },
+    {
+      "id": "concept-start-server",
+      "category": "concept",
+      "split": "dev",
+      "question": "Como o agente inicia o servidor MCP?",
+      "evidence": [
+        [
+          "src/mcp/launch.ts :: export function repoServerConfig"
+        ]
+      ],
+      "answer": [
+        "As a stdio server: a Node process running server.ts or server.js with the repository directory as argument.",
+        "alwaysLoad keeps the tools in the first prompt."
+      ]
+    },
+    {
+      "id": "concept-path-escape",
+      "category": "concept",
+      "split": "dev",
+      "question": "How is the model prevented from reading files outside the repository?",
+      "evidence": [
+        [
+          "src/tools/read-snippet.ts :: function allowedSegments",
+          "src/tools/read-snippet.ts :: export async function resolveReadableFile",
+          "README.md :: - Paths outside the repository, absolute paths and symbolic links are refused."
+        ]
+      ],
+      "answer": [
+        "Absolute paths are refused, and the resolved path must be inside the repository root.",
+        "The check is repeated on the real path on disk."
+      ]
+    },
+    {
+      "id": "concept-symlinks",
+      "category": "concept",
+      "split": "holdout",
+      "question": "O que acontece com links simbólicos quando o repositório é percorrido?",
+      "evidence": [
+        [
+          "src/tools/repo-files.ts :: export async function* walkFiles",
+          "README.md :: - Paths outside the repository, absolute paths and symbolic links are refused."
+        ]
+      ],
+      "answer": [
+        "They are never followed, so nothing outside the root is read."
+      ]
+    },
+    {
+      "id": "concept-split-classes",
+      "category": "concept",
+      "split": "dev",
+      "question": "What happens to a class that is too big to fit in a single chunk?",
+      "evidence": [
+        [
+          "src/rag/code-segments.ts :: // A class that doesn't fit in one chunk is split at its members.",
+          "README.md :: | TypeScript, JavaScript, Python |"
+        ]
+      ],
+      "answer": [
+        "It is split at its members, and each is named Class.member."
+      ]
+    },
+    {
+      "id": "concept-markdown-headings",
+      "category": "concept",
+      "split": "dev",
+      "question": "Como os arquivos Markdown são divididos e como cada parte é nomeada?",
+      "evidence": [
+        [
+          "src/rag/markdown-segments.ts :: export function markdownSegments",
+          "README.md :: | Markdown | Headings |",
+          "src/rag/markdown-segments.ts :: * Splits Markdown at its headings."
+        ]
+      ],
+      "answer": [
+        "They are cut at headings.",
+        "Each part is named after the trail of headings, such as Guide > Install."
+      ]
+    },
+    {
+      "id": "concept-camel-case",
+      "category": "concept",
+      "split": "holdout",
+      "question": "How can a search for the word 'snippet' find an identifier written in camelCase?",
+      "evidence": [
+        [
+          "src/rag/words.ts :: export function identifierParts",
+          "README.md :: | By words | Exact names |"
+        ]
+      ],
+      "answer": [
+        "The parts of compound identifiers are also indexed as separate words."
+      ]
+    },
+    {
+      "id": "concept-query-syntax",
+      "category": "concept",
+      "split": "dev",
+      "question": "O que impede que uma pergunta seja interpretada como sintaxe de consulta do SQLite?",
+      "evidence": [
+        [
+          "src/rag/words.ts :: export function matchExpression"
+        ]
+      ],
+      "answer": [
+        "Only letters and digits are kept, and every word is quoted and joined with OR."
+      ]
+    },
+    {
+      "id": "concept-index-location",
+      "category": "concept",
+      "split": "holdout",
+      "question": "Where is the search index stored, and why not inside the repository?",
+      "evidence": [
+        [
+          "src/rag/index-db.ts :: export function defaultIndexDir",
+          "src/rag/index-db.ts :: export function openIndexForWriting",
+          "README.md :: - The index **holds a copy of file contents**.",
+          "src/rag/index-db.ts :: copy of file contents, so it is kept outside"
+        ]
+      ],
+      "answer": [
+        "In ~/.repo-sage/indexes, or the directory in REPO_SAGE_INDEX_DIR.",
+        "The index holds a copy of file contents."
+      ]
+    },
+    {
+      "id": "concept-stale-files",
+      "category": "concept",
+      "split": "dev",
+      "question": "Se um arquivo mudar depois de indexado, a busca ainda devolve os trechos antigos dele?",
+      "evidence": [
+        [
+          "src/rag/search-index.ts :: async function isCurrent",
+          "README.md :: - A result is only returned if its file can still be read",
+          "src/rag/search-index.ts :: so a hit is only returned if its file"
+        ]
+      ],
+      "answer": [
+        "No: the content hash no longer matches, so its hits are dropped.",
+        "The file is reported as out of date."
+      ]
+    },
+    {
+      "id": "concept-model-missing",
+      "category": "concept",
+      "split": "holdout",
+      "question": "What does semantic search do when the embedding model cannot be loaded?",
+      "evidence": [
+        [
+          "src/rag/search-index.ts :: async function meaningRanking"
+        ]
+      ],
+      "answer": [
+        "It falls back to word search only (mode text) and returns a warning."
+      ]
+    },
+    {
+      "id": "concept-interrupted-index",
+      "category": "concept",
+      "split": "dev",
+      "question": "Se a indexação for interrompida no meio, os embeddings já calculados se perdem?",
+      "evidence": [
+        [
+          "src/rag/index-repository.ts :: async function embedMissing"
+        ]
+      ],
+      "answer": [
+        "No: each vector is saved as it is made, and the next run continues from there."
+      ]
+    },
+    {
+      "id": "concept-pinned-model",
+      "category": "concept",
+      "split": "holdout",
+      "question": "How does the project make sure an upstream upload cannot change the model it downloads?",
+      "evidence": [
+        [
+          "src/rag/local-embedder.ts :: const REVISION"
+        ]
+      ],
+      "answer": [
+        "The model revision is pinned to a commit hash."
+      ]
+    },
+    {
+      "id": "concept-long-lines",
+      "category": "concept",
+      "split": "dev",
+      "question": "Como a busca por texto literal lida com linhas muito longas, como as de arquivos minificados?",
+      "evidence": [
+        [
+          "src/tools/search-code.ts :: function excerpt"
+        ]
+      ],
+      "answer": [
+        "It returns an excerpt of up to 200 characters that keeps the match in view."
+      ]
+    },
+    {
+      "id": "concept-citation-check",
+      "category": "concept",
+      "split": "dev",
+      "question": "How does the project verify that the citations in an answer are real?",
+      "evidence": [
+        [
+          "src/citations.ts :: export async function checkCitations",
+          "src/citations.ts :: async function problemWith",
+          "src/citations.ts :: * Checks the citations in an answer",
+          "README.md :: checks every citation against the repository"
+        ]
+      ],
+      "answer": [
+        "It extracts path:line citations and checks that the file can be read and has those lines.",
+        "It does not prove that the lines support the claim."
+      ]
+    },
+    {
+      "id": "multi-secret-protection",
+      "category": "multi",
+      "split": "dev",
+      "question": "Quais são as camadas que impedem o agente de ler o arquivo .env?",
+      "evidence": [
+        [
+          "src/security/secrets.ts :: export function isSecretFile",
+          "src/tools/read-snippet.ts :: function allowedSegments",
+          "src/security/secrets.ts :: *   1. Our MCP tools",
+          "README.md :: - Secret files are never listed, searched or read"
+        ],
+        [
+          "src/security/secrets.ts :: export const SECRET_DENY_RULES",
+          "src/agent-options.ts :: disallowedTools: SECRET_DENY_RULES",
+          "src/security/secrets.ts :: *   2. Permission deny rules",
+          "README.md :: - SDK deny rules for secret files remain"
+        ],
+        [
+          "src/agent-options.ts :: tools: [],",
+          "src/agent-options.ts :: verbatimPrompts: true",
+          "README.md :: - The agent has **no built-in tools**"
+        ]
+      ],
+      "answer": [
+        "The MCP server tools refuse secret files.",
+        "SDK deny rules are a second layer.",
+        "The agent has no built-in tools, and @file mentions are not expanded."
+      ]
+    },
+    {
+      "id": "multi-hybrid-search",
+      "category": "multi",
+      "split": "holdout",
+      "question": "How does hybrid search work, from the two rankings to the final order?",
+      "evidence": [
+        [
+          "src/rag/search-index.ts :: function textRanking",
+          "src/rag/search-index.ts :: * Searches the index by words (BM25)",
+          "README.md :: | By words | Exact names |"
+        ],
+        [
+          "src/rag/search-index.ts :: async function meaningRanking",
+          "src/rag/search-index.ts :: * Searches the index by words (BM25)",
+          "README.md :: | By meaning |"
+        ],
+        [
+          "src/rag/rank.ts :: export function fuseRankings",
+          "src/rag/search-index.ts :: * Searches the index by words (BM25)",
+          "README.md :: Search is **hybrid**"
+        ]
+      ],
+      "answer": [
+        "One ranking by words (BM25 in SQLite) and one by cosine similarity of embeddings.",
+        "They are combined with Reciprocal Rank Fusion."
+      ]
+    },
+    {
+      "id": "multi-run-limits",
+      "category": "multi",
+      "split": "dev",
+      "question": "Que limites de custo, de turnos e de permissões o agente tem em cada execução?",
+      "evidence": [
+        [
+          "src/agent-options.ts :: maxTurns: 12"
+        ],
+        [
+          "src/agent-options.ts :: permissionMode: \"dontAsk\""
+        ]
+      ],
+      "answer": [
+        "At most 12 turns and 0.5 USD per run.",
+        "Only the repository tools are allowed; anything else is refused without prompting."
+      ]
+    },
+    {
+      "id": "multi-add-language",
+      "category": "multi",
+      "split": "dev",
+      "question": "What would need to change to chunk a new programming language by its declarations?",
+      "evidence": [
+        [
+          "src/rag/code-segments.ts :: const GRAMMARS"
+        ],
+        [
+          "src/rag/code-segments.ts :: const DECLARATIONS"
+        ]
+      ],
+      "answer": [
+        "Map the file extension to a tree-sitter grammar.",
+        "Add the node types of its declarations, and of classes and imports where they differ."
+      ]
+    },
+    {
+      "id": "docs-register-claude-code",
+      "category": "docs",
+      "split": "dev",
+      "question": "Como registro o servidor MCP no Claude Code?",
+      "evidence": [
+        [
+          "docs/using-the-mcp-server.md :: claude mcp add repo-sage --"
+        ]
+      ],
+      "answer": [
+        "Build it, then run: claude mcp add repo-sage -- node <path>/dist/mcp/server.js <directory>."
+      ]
+    },
+    {
+      "id": "docs-ci-node",
+      "category": "docs",
+      "split": "dev",
+      "question": "Which Node.js versions does the CI test?",
+      "evidence": [
+        [
+          ".github/workflows/ci.yml :: node: [22, 24]"
+        ]
+      ],
+      "answer": [
+        "Node 22 and Node 24."
+      ]
+    },
+    {
+      "id": "docs-merge-strategy",
+      "category": "docs",
+      "split": "holdout",
+      "question": "Como os pull requests devem ser mergeados neste projeto?",
+      "evidence": [
+        [
+          "CONTRIBUTING.md :: **squash and merge**"
+        ]
+      ],
+      "answer": [
+        "Squash and merge after CI is green, then delete the branch."
+      ]
+    },
+    {
+      "id": "none-pdf",
+      "category": "unanswerable",
+      "split": "dev",
+      "question": "Como o projeto extrai o texto de arquivos PDF?",
+      "evidence": [],
+      "answer": [
+        "It does not: there is no PDF extraction. Binary files are skipped."
+      ]
+    },
+    {
+      "id": "none-http-auth",
+      "category": "unanswerable",
+      "split": "holdout",
+      "question": "How does the MCP server authenticate HTTP clients?",
+      "evidence": [],
+      "answer": [
+        "It does not: the server only speaks stdio, with no HTTP transport or authentication."
+      ]
+    },
+    {
+      "id": "none-rate-limit",
+      "category": "unanswerable",
+      "split": "dev",
+      "question": "Qual é o limite de requisições por minuto do servidor MCP?",
+      "evidence": [],
+      "answer": [
+        "There is no rate limiting."
+      ]
+    },
+    {
+      "id": "none-docker",
+      "category": "unanswerable",
+      "split": "dev",
+      "question": "How do I run repo-sage with Docker?",
+      "evidence": [],
+      "answer": [
+        "There is no Docker support yet; it is only listed in the roadmap."
+      ]
+    }
+  ]
+}
