@@ -7,7 +7,7 @@
 import { statSync } from "node:fs";
 import { indexPathFor } from "./index-db.js";
 import { indexRepository } from "./index-repository.js";
-import { createLocalEmbedder, defaultModelDir, DOWNLOAD_SIZE } from "./local-embedder.js";
+import { createLocalEmbedder, defaultModelDir, DOWNLOAD_SIZE, isModelDownloaded } from "./local-embedder.js";
 import { searchIndex } from "./search-index.js";
 
 const USAGE =
@@ -29,8 +29,8 @@ async function main(args: string[]): Promise<void> {
   if (command === "index") {
     // Only indexing may download the model: it is the step the user runs on purpose.
     const embedder = textOnly ? undefined : createLocalEmbedder({ allowDownload: true });
-    if (embedder) {
-      console.log(`Embeddings run locally. The first run downloads the model (${DOWNLOAD_SIZE}) to ${defaultModelDir()}`);
+    if (embedder && !isModelDownloaded()) {
+      console.log(`Downloading the embedding model (${DOWNLOAD_SIZE}, only once) to ${defaultModelDir()}`);
     }
     const { files, chunks, added, updated, removed, embedded } = await indexRepository(root, {
       embedder,

@@ -25,7 +25,13 @@ Use absolute paths for both: clients may start the server from any folder. Run `
 npm run index -- /path/to/your/project
 ```
 
-Run it from the repo-sage folder, with the same directory you give the server. The first run downloads the embedding model (about 207 MB). Run it again after the project changes. The other tools work without an index.
+Run it from the repo-sage folder, with the same directory you give the server. The first run downloads the embedding model (about 207 MB) and takes longer. Run it again after the project changes: only what changed is processed, and until then changed files are left out of the results. The other tools work without an index.
+
+To see what a question retrieves, without any client:
+
+```bash
+npm run search -- /path/to/your/project where is the database connection configured
+```
 
 ## Claude Code
 
@@ -67,6 +73,9 @@ Quit Claude Desktop completely and open it again. If the server doesn't show up,
 - "Give me an overview of this repository."
 - "Where is the database connection configured?"
 - "Which files are tests, and what does the largest one cover?"
+- "How are failed requests retried? Cite the files and line numbers."
+
+The tools return line numbers, so you can ask any client to cite them. Only repo-sage's own agent (`npm run hello`) checks the citations afterwards.
 
 ## Tools
 
