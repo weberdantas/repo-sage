@@ -36,8 +36,14 @@ test("splits compound identifiers into words", () => {
 });
 
 test("turns any question into a safe match expression", () => {
-  assert.equal(matchExpression('readSnippet AND "x" NEAR('), '"readsnippet" OR "read" OR "snippet" OR "and" OR "x" OR "near"');
+  assert.equal(matchExpression('readSnippet NOT "x" NEAR('), '"readsnippet" OR "read" OR "snippet" OR "not" OR "x" OR "near"');
   assert.equal(matchExpression("?! --"), undefined);
+});
+
+test("leaves out words that say nothing, unless there is nothing else", () => {
+  assert.equal(matchExpression("Como os arquivos são lidos?"), '"arquivos" OR "lidos"');
+  assert.equal(matchExpression("How is the isSecretFile check done?"), '"issecretfile" OR "secret" OR "file" OR "check" OR "done"');
+  assert.equal(matchExpression("if"), '"if"');
 });
 
 test("finds code by identifier or by its words, declarations first", async () => {
