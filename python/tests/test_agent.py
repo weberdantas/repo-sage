@@ -101,7 +101,16 @@ def test_uses_a_tool_and_then_answers(api: FakeApi, repo: Path) -> None:
         turns=2,
         tools=["read_snippet"],
         tokens=Tokens(input=2000, output=200),
+        searches=[],
     )
+    assert json.loads(run.to_json()) == {
+        "answer": "It is in `app.py:1`.",
+        "costUsd": run.cost_usd,
+        "turns": 2,
+        "tools": ["read_snippet"],
+        "tokens": {"input": 2000, "cacheRead": 0, "cacheWrite": 0, "output": 200},
+        "searches": [],
+    }
     first, second = api.requests
     assert first["model"] == "claude-sonnet-5-5"
     assert first["thinking"] == {"type": "adaptive"}

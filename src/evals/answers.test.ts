@@ -3,7 +3,7 @@
  * runtime, MCP server and index, with a scripted model. No API key and no cost.
  */
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -16,6 +16,7 @@ import { breakAnswers } from "./controls.js";
 import type { Dataset } from "./dataset.js";
 import { judgeAnswer } from "./judge.js";
 import { agreement, parseReview, renderReview } from "./review.js";
+import { describeRuns } from "./summary.js";
 
 const ANSWER = "It is `time.ts:1`, not `time.ts:99`.";
 const requests: string[] = [];
@@ -24,7 +25,12 @@ let url: string;
 let repository: string;
 let configDir: string;
 
-const usage = { input_tokens: 1000, output_tokens: 100 };
+const usage = {
+  input_tokens: 1000,
+  output_tokens: 100,
+  cache_read_input_tokens: 2000,
+  cache_creation_input_tokens: 400,
+};
 const message = (content: object[], stop_reason: string | null) => ({
   id: "msg_fake",
   type: "message",
@@ -78,16 +84,26 @@ before(async () => {
         return;
       }
       requests.push(body);
-      const sent = JSON.parse(body) as { stream?: boolean };
-      if (!sent.stream) {
+      const sent = JSON.parse(body) as { stream?: boolean; output_config?: { format?: unknown } };
+      const json = (content: object[], stopReason: string) => {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify(message(content, stopReason)));
+      };
+      const searched = body.includes('"tool_result"');
+      if (sent.output_config?.format) {
         // The judge.
         const verdict = { reasoning: "ok", correct: true, supported: false };
-        response.writeHead(200, { "content-type": "application/json" });
-        response.end(JSON.stringify(message([{ type: "text", text: JSON.stringify(verdict) }], "end_turn")));
-      } else if (!body.includes('"tool_result"')) {
-        stream(response, { type: "tool_use", value: '{"query":"parse duration"}' });
+        json([{ type: "text", text: JSON.stringify(verdict) }], "end_turn");
+      } else if (sent.stream) {
+        // The Agent SDK.
+        if (searched) stream(response, { type: "text", value: ANSWER });
+        else stream(response, { type: "tool_use", value: '{"query":"parse duration"}' });
+      } else if (searched) {
+        // The LangGraph agent, which does not stream.
+        json([{ type: "text", text: ANSWER }], "end_turn");
       } else {
-        stream(response, { type: "text", value: ANSWER });
+        const call = { type: "tool_use", id: "toolu_fake", name: "semantic_search" };
+        json([{ ...call, input: { query: "parse duration" } }], "tool_use");
       }
     });
   });
@@ -141,6 +157,26 @@ test("asks the agent about the corpus and keeps the cited lines", { timeout: 90_
   assert.deepEqual(record.citations.map((c) => Boolean(c.problem)), [false, true]);
   // The search ran over the index built for this run, not one of the machine's.
   assert.ok(requests.at(-1)!.includes("parseDuration() {}"));
+});
+
+const hasUv = spawnSync("uv", ["--version"]).status === 0;
+
+test("the LangGraph agent reports the same as the SDK one", { skip: !hasUv, timeout: 180_000 }, async () => {
+  const records: AnswerRecord[] = [];
+  await evaluateAnswers(repository, "v1", {
+    questions: [question],
+    agent: "langgraph",
+    maxUsd: 1,
+    env: offlineEnv(),
+    onAnswer: (answered) => records.push(answered),
+  });
+  const other = records[0]!;
+
+  // The same replies from the model must give the same record, cost included.
+  const comparable = ({ durationMs, costUsd, ...rest }: AnswerRecord) => rest;
+  assert.deepEqual(comparable(other), comparable(record));
+  assert.ok(Math.abs(other.costUsd - record.costUsd) < 1e-9, `${other.costUsd} and ${record.costUsd}`);
+  assert.ok(other.durationMs! > 0);
 });
 
 test("sends the judge the reference and the cited lines", async () => {
@@ -206,4 +242,14 @@ test("counts agreement on rejections apart", () => {
   ]);
   assert.deepEqual(correct, { criterion: "correct", labeled: 2, agreed: 1, rejected: 1, rejectedToo: 0 });
   assert.deepEqual(supported, { criterion: "supported", labeled: 1, agreed: 0, rejected: 1, rejectedToo: 0 });
+});
+
+test("sums up a round, leaving out what older answers did not record", () => {
+  const tokens = { input: 1, cacheRead: 2, cacheWrite: 3, output: 4 };
+  const run = { ...record, costUsd: 0.5, turns: 2, durationMs: 1000, tokens };
+  const lines = describeRuns([run, { ...run, turns: 4, durationMs: 9000 }, { ...run, durationMs: 2000 }]);
+  assert.match(lines, /US\$1\.5000 in total, US\$0\.5000 each, 2\.7 turns each, 0 without/);
+  assert.match(lines, /2\.0 s \(median\)/);
+  assert.match(lines, /3 input, 6 read from cache, 9 written to it, 12 output/);
+  assert.doesNotMatch(describeRuns([{ ...run, durationMs: undefined, tokens: undefined }]), /Time|Tokens/);
 });

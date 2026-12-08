@@ -2,6 +2,8 @@
 
 uv run python -m repo_sage_graph tools <repository>               free: no API calls
 uv run python -m repo_sage_graph ask <repository> "<question>"    calls the API: costs money
+
+With `--json`, `ask` prints the run as JSON: that is how the eval (npm run eval:answers) calls it.
 """
 
 import argparse
@@ -21,9 +23,13 @@ async def show_tools(root: Path) -> None:
             print(f"{tool.name:16} {tool.description.splitlines()[0]}")
 
 
-async def answer(root: Path, question: str) -> int:
+async def answer(root: Path, question: str, as_json: bool) -> int:
     model = create_model(os.environ.get("AGENT_MODEL", "").strip() or DEFAULT_MODEL)
     run = await ask(root, question, model)
+    if as_json:
+        # A run that ended at a limit is still a result: only errors exit with a failure.
+        print(run.to_json())
+        return 0
     print(run.answer if run.answer is not None else f"No answer: {run.failure}")
     print(f"\n{run.turns} turns, tools: {', '.join(run.tools) or 'none'}, about US${run.cost_usd:.4f}")
     t = run.tokens
@@ -45,6 +51,7 @@ def main() -> None:
     for command in (tools, asking):
         command.add_argument("root", type=Path, help="repository to explore")
     asking.add_argument("question")
+    asking.add_argument("--json", action="store_true", help="print the run as JSON")
     arguments = parser.parse_args()
 
     if not arguments.root.is_dir():
@@ -54,7 +61,7 @@ def main() -> None:
         return
     if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
         parser.error("ANTHROPIC_API_KEY is not set: run with `uv run --env-file ../.env ...`")
-    sys.exit(asyncio.run(answer(arguments.root, arguments.question)))
+    sys.exit(asyncio.run(answer(arguments.root, arguments.question, arguments.json)))
 
 
 if __name__ == "__main__":

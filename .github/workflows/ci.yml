@@ -94,3 +94,5 @@ jobs:
         working-directory: python
       - run: uv run pytest
         working-directory: python
+      # The eval asking both agents. The Node jobs have no uv and skip that test.
+      - run: npx tsx --test src/evals/answers.test.ts

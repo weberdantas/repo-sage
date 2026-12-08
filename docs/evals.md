@@ -112,6 +112,9 @@ npm run eval:answers -- judge          # grades every answer
 
 - `ask` saves each answer as it arrives and doesn't ask it twice. It stops starting questions after about US$1 (`--max-usd`), and each question has the agent's own limit of US$0.50.
 - A search that fails or falls back to words stops the run, so a broken setup is not scored as a bad answer.
+- `--agent langgraph` asks, reviews or judges [the LangGraph agent](langgraph.md) instead (it needs [uv](https://docs.astral.sh/uv/)). Both agents go through the same checks and the same judge.
+- `--run <name>` keeps a round apart, in `.data/evals/<name>/`, so that earlier answers are not reused.
+- `judge` also reports what the round took: cost, turns, time per question and tokens.
 
 ### Trusting the judge
 
