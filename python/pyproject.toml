@@ -33,6 +33,9 @@ select = ["E", "F", "I", "UP", "B", "ASYNC", "RUF"]
 [tool.pyright]
 include = ["src", "tests"]
 typeCheckingMode = "strict"
+# LangChain and LangGraph ship incomplete types: without these two, every call into them is an error.
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
 venvPath = "."
 venv = ".venv"
 
