@@ -14,7 +14,7 @@ export function assertApiKey(): void {
   if (!process.env.ANTHROPIC_API_KEY?.trim()) {
     console.error(
       "ANTHROPIC_API_KEY is not set.\n" +
-        "Copy .env.example to .env, add your key, and run via `npm run hello`.",
+        "Copy .env.example to .env, add your key, and run through an npm script, which loads it.",
     );
     process.exit(1);
   }
