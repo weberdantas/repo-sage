@@ -13,7 +13,7 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 | 2 | Own MCP server exposing repository search tools | ✅ done |
 | 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ✅ done |
 | 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ✅ done |
-| 5 | Orchestrator rewritten with LangGraph (Python) and compared | ⏳ |
+| 5 | Orchestrator rewritten with LangGraph (Python) and compared | 🚧 in progress |
 | 6 | Polish: diagrams, demo GIF, Docker | ⏳ |
 
 ## How it fits together
@@ -139,6 +139,18 @@ The agent is asked to back its claims with citations such as `src/rag/rank.ts:9-
 
 The check proves that the cited lines **exist**, not that they support the claim. Measuring that is part of the evals phase.
 
+## LangGraph agent (in progress)
+
+[python/](python/) rebuilds the agent with LangGraph, to compare both on the same eval. It uses the same MCP server, unchanged, and the same [system prompt](prompts/system.md). So far it connects to the server; the graph comes next.
+
+Requirements: [uv](https://docs.astral.sh/uv/), besides `npm install` at the root (it starts the TypeScript server).
+
+```bash
+cd python
+uv run python -m repo_sage_graph tools ..   # lists the server's tools (no API calls)
+uv run pytest
+```
+
 ## Project layout
 
 ```
@@ -153,6 +165,8 @@ src/
   mcp/               MCP server over stdio, how the agent launches it, protocol tests
   phase1/            Claude Agent SDK basics
 evals/               eval dataset and baseline
+prompts/             the system prompt both agents use
+python/              the agent rebuilt with LangGraph
 docs/                guides and eval results
 ```
 

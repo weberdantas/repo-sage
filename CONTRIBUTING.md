@@ -14,7 +14,8 @@
 ## Pull requests
 
 1. Branch from an up-to-date `main`.
-2. Run `npm run typecheck` and `npm test` locally.
+2. Run `npm run typecheck` and `npm test` locally. For changes in `python/`, also run
+   `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright` and `uv run pytest` there.
 3. Open the PR and fill in the template.
 4. Wait for CI to be green, then **squash and merge** and delete the branch.
 

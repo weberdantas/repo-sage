@@ -65,3 +65,32 @@ jobs:
           key: embedding-model-${{ hashFiles('src/rag/local-embedder.ts') }}
       # Fails when search ranks worse than evals/baseline.json. No API key needed.
       - run: npm run eval:retrieval -- --check --download-model
+
+  python:
+    name: LangGraph agent (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The tests start the TypeScript MCP server.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: 0.11.19
+          python-version: "3.14"
+      # No API key here either: nothing in these steps calls the API.
+      - run: uv sync --locked
+        working-directory: python
+      - run: uv run ruff check .
+        working-directory: python
+      - run: uv run ruff format --check .
+        working-directory: python
+      - run: uv run pyright
+        working-directory: python
+      - run: uv run pytest
+        working-directory: python
