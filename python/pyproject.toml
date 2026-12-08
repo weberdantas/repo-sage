@@ -1,0 +1,40 @@
+[project]
+name = "repo-sage-graph"
+version = "0.4.0"
+description = "The repo-sage agent rebuilt with LangGraph, to compare with the Claude Agent SDK one"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+  # Exact versions: langchain.mcp is in beta and its API may change.
+  "langchain[mcp]==1.5.2",
+  "fastmcp>=4.0.11",
+  "langchain-anthropic==1.9.0",
+  "langchain-core>=1.9",
+  "langgraph==1.2.25",
+]
+
+[dependency-groups]
+dev = [
+  "pyright>=1.1",
+  "pytest>=8",
+  "ruff>=0.9",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.19,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "RUF"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -6,13 +6,7 @@
 import { readText, splitLines } from "./tools/repo-files.js";
 import { resolveReadableFile } from "./tools/read-snippet.js";
 
-/** How the agent is asked to cite; the pattern below reads the same format. */
-export const CITATION_INSTRUCTIONS =
-  "Support claims about the repository with citations in backticks, in the form " +
-  "`path:startLine-endLine` or `path:line`, with the path relative to the repository " +
-  "root and one range per citation. Only cite lines that a tool actually showed you: " +
-  "never guess line numbers.";
-
+/** The format asked for in `prompts/system.md`. */
 const CITATION = /`([^`\s]+?):(\d+)(?:[-–](\d+))?`/g;
 
 export interface Citation {

@@ -25,6 +25,7 @@ test("the agent has no built-in tools and only our MCP server", () => {
   assert.equal(options.permissionMode, "dontAsk");
   assert.equal(options.verbatimPrompts, true); // no "@file" attachments
   assert.deepEqual(options.allowedTools, REPO_TOOLS);
+  assert.match(String(options.systemPrompt), /`path:startLine-endLine`/); // from prompts/system.md
 });
 
 test("the launch command works from the repository being explored", async () => {
