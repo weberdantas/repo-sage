@@ -13,11 +13,25 @@ import { REPO_SERVER_NAME } from "../mcp/launch.js";
 import type { Embedder } from "../rag/embedder.js";
 import { indexRepository } from "../rag/index-repository.js";
 import { splitLines } from "../tools/repo-files.js";
+import { checkSearch } from "./check-search.js";
 import { extractRef } from "./corpus.js";
 import type { Dataset, Question } from "./dataset.js";
+import { askLangGraph } from "./langgraph.js";
 
 /** Enough to check a claim without making the judge read whole files. */
 const MAX_CITED_LINES = 60;
+
+/** The Claude Agent SDK agent, or the same one rebuilt with LangGraph in `python/`. */
+export const AGENTS = ["sdk", "langgraph"] as const;
+export type Agent = (typeof AGENTS)[number];
+
+/** Billed tokens, by kind. `input` is only what did not go through the cache. */
+export interface Tokens {
+  input: number;
+  cacheRead: number;
+  cacheWrite: number;
+  output: number;
+}
 
 export interface AgentRun {
   /** Absent when the run ended without an answer, for example at the turn limit. */
@@ -26,6 +40,8 @@ export interface AgentRun {
   costUsd: number;
   turns: number;
   tools: string[];
+  /** Absent in answers saved before it was recorded, like `durationMs`. */
+  tokens?: Tokens;
 }
 
 export interface AnswerRecord extends AgentRun {
@@ -36,6 +52,8 @@ export interface AnswerRecord extends AgentRun {
   citations: CheckedCitation[];
   /** The lines each valid citation points to, numbered. */
   cited: string[];
+  /** From asking until the run ended, process start included. */
+  durationMs?: number;
 }
 
 export interface AskOptions {
@@ -44,16 +62,6 @@ export interface AskOptions {
   mode: "text" | "hybrid";
   /** Replaces the environment of the agent runtime; tests point it at a fake API. */
   env?: Options["env"];
-}
-
-function checkSearch(content: unknown, isError: boolean, mode: AskOptions["mode"]): void {
-  const text = Array.isArray(content)
-    ? content.map((block) => (block as { text?: string }).text ?? "").join("")
-    : String(content);
-  const used = isError ? undefined : (JSON.parse(text) as { mode?: string }).mode;
-  if (used !== mode) {
-    throw new Error(`semantic_search did not run as a ${mode} search: ${text.slice(0, 300)}`);
-  }
 }
 
 export async function askAgent(root: string, question: string, options: AskOptions): Promise<AgentRun> {
@@ -83,7 +91,14 @@ export async function askAgent(root: string, question: string, options: AskOptio
         }
       }
     } else if (message.type === "result") {
-      const run = { costUsd: message.total_cost_usd, turns: message.num_turns, tools };
+      const tokens = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
+      for (const used of Object.values(message.modelUsage)) {
+        tokens.input += used.inputTokens;
+        tokens.cacheRead += used.cacheReadInputTokens;
+        tokens.cacheWrite += used.cacheCreationInputTokens;
+        tokens.output += used.outputTokens;
+      }
+      const run = { costUsd: message.total_cost_usd, turns: message.num_turns, tools, tokens };
       if (message.subtype !== "success") return { ...run, failure: message.subtype };
       // An API error (bad key, no credit) is not an answer: stop instead of scoring it.
       if (message.is_error) throw new Error(`the API call failed: ${message.result}`);
@@ -123,6 +138,8 @@ export function selectQuestions(
 
 export interface EvaluateOptions {
   questions: Question[];
+  /** Default: sdk. */
+  agent?: Agent;
   embedder?: Embedder;
   /** No new question is started once this much was spent. */
   maxUsd: number;
@@ -134,7 +151,7 @@ export interface EvaluateOptions {
 export async function evaluateAnswers(
   repository: string,
   corpus: string,
-  { questions, embedder, maxUsd, env, onAnswer }: EvaluateOptions,
+  { questions, agent = "sdk", embedder, maxUsd, env, onAnswer }: EvaluateOptions,
 ): Promise<void> {
   const work = mkdtempSync(join(tmpdir(), "repo-sage-answers-"));
   try {
@@ -146,10 +163,14 @@ export async function evaluateAnswers(
     let spent = 0;
     for (const { id, category, split, question } of questions) {
       if (spent >= maxUsd) break;
-      const run = await askAgent(root, question, { indexDir, mode: embedder ? "hybrid" : "text", env });
+      const ask = agent === "sdk" ? askAgent : askLangGraph;
+      const started = performance.now();
+      const run = await ask(root, question, { indexDir, mode: embedder ? "hybrid" : "text", env });
+      const durationMs = Math.round(performance.now() - started);
       spent += run.costUsd;
       const citations = run.answer ? await checkCitations(root, run.answer) : [];
-      onAnswer({ id, category, split, question, ...run, citations, cited: citedLines(root, citations) });
+      const cited = citedLines(root, citations);
+      onAnswer({ id, category, split, question, ...run, durationMs, citations, cited });
     }
   } finally {
     rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

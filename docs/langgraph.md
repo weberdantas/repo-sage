@@ -34,6 +34,12 @@ Read from the requests the Agent SDK sends, captured against a fake API: model, 
 - The SDK streams and allows 128,000 output tokens per reply; here replies are not streamed and stop at 16,000.
 - Only models with a price in `pricing.py` are accepted, because the budget limit depends on it. Today that is Claude Sonnet 5.5.
 
+## The eval
+
+The [answer eval](evals.md) asks either agent. For the LangGraph one it runs the command line with `--json`, so citations, judge and summary are the same code. A test gives both agents the same replies from a fake API and expects the same record, cost included.
+
+Time is measured from asking until the run ends, so it includes starting each agent's process.
+
 ## Running it
 
 From the project root, after `npm install` and with the key in `.env`. Index the repository first, for search by meaning (`npm run index -- .`).

@@ -12,13 +12,14 @@
 The state is only the list of messages: turns and cost are counted from it.
 """
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from langchain_anthropic import ChatAnthropic
-from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import BaseTool
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -44,6 +45,27 @@ class AgentRun:
     turns: int
     tools: list[str]
     tokens: Tokens
+    # What semantic_search returned: the eval checks that the search really ran.
+    searches: list[dict[str, Any]]
+
+    def to_json(self) -> str:
+        """For the TypeScript eval, with its names. Absent fields are left out."""
+        written = self.tokens.cache_write_5m + self.tokens.cache_write_1h
+        run = {
+            "answer": self.answer,
+            "failure": self.failure,
+            "costUsd": self.cost_usd,
+            "turns": self.turns,
+            "tools": self.tools,
+            "tokens": {
+                "input": self.tokens.input,
+                "cacheRead": self.tokens.cache_read,
+                "cacheWrite": written,
+                "output": self.tokens.output,
+            },
+            "searches": self.searches,
+        }
+        return json.dumps({key: value for key, value in run.items() if value is not None})
 
 
 def create_model(model: str, **overrides: Any) -> ChatAnthropic:
@@ -120,6 +142,11 @@ def summarize(messages: Sequence[AnyMessage], price: Price) -> AgentRun:
         turns=len(called) + 1,
         tools=called,
         tokens=used(messages),
+        searches=[
+            {"content": message.content, "isError": message.status == "error"}
+            for message in messages
+            if isinstance(message, ToolMessage) and message.name == "semantic_search"
+        ],
     )
 
 
