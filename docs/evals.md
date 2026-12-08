@@ -51,23 +51,40 @@ npm run eval:retrieval -- --check
 
 | Search | recall@5 | files | MRR |
 |---|---|---|---|
-| By words only | 59.6% | 69.2% | 0.405 |
-| Hybrid (words + meaning) | **71.2%** | 80.8% | 0.576 |
+| By words only | 64.7% | 71.8% | 0.529 |
+| Hybrid (words + meaning) | **86.5%** | 96.2% | 0.644 |
 
 | Hybrid, by category | recall@5 | files |
 |---|---|---|
 | `exact` | 100% | 100% |
 | `docs` | 100% | 100% |
-| `multi` | 62.5% | 75.0% |
-| `concept` | 57.1% | 71.4% |
+| `multi` | 62.5% | 100% |
+| `concept` | 85.7% | 92.9% |
 
 Reading it:
 
-- Questions that **describe** a behavior are the weak point.
+- Questions that need **several places** are now the weak point.
 - Part of the misses find the right file but another passage, often the comment at the top of it.
 - With 26 questions, one question is worth about 4 points: small differences mean little.
 
 The dataset was written with an AI assistant from the code itself, so it is likely easier than questions from someone who doesn't know the project. After a first run, the evidence of all questions was widened to accept documentation and header comments that also answer them.
+
+### Ranking changes
+
+**Leaving out words that say nothing** ("the", "how", "como", "os") from the search by words. The questions are often in Portuguese and the code is in English, so a Portuguese article is rare in the index and BM25 took it for an important word. It matched unrelated test fixtures, and the fusion then pushed down what the search by meaning had found first.
+
+| Hybrid search | Development (17) | Holdout (9) | All (26) |
+|---|---|---|---|
+| recall@5 before | 67.6% | 77.8% | 71.2% |
+| recall@5 after | **83.3%** | **92.6%** | **86.5%** |
+| MRR before | 0.575 | 0.578 | 0.576 |
+| MRR after | 0.697 | 0.544 | 0.644 |
+
+The change was chosen on the development questions and the holdout was run once, afterwards. The gain in recall holds there; the first useful passage comes slightly later in the holdout, by less than one question's worth.
+
+It is not free: one development question that needs three places lost one of them, and by words only the development recall went from 55.9% to 52.0% (MRR rose from 0.355 to 0.475).
+
+Tried and **not** kept, because each added about 2 points of recall on the development questions, less than one question: weighting the ranking by meaning above the one by words, and ranking test files lower. The result is also sensitive to the list itself: without "os", the development recall is 77.5% instead of 83.3%.
 
 ## Answers
 
@@ -142,5 +159,5 @@ None of the 229 citations points to a file or line that doesn't exist. Answering
 Reading it:
 
 - **`correct` has no room left to measure improvement.** The questions are too easy for this agent, or the reference points too lenient: it can tell that a change broke the answers, not that one made them better.
-- The answers are all correct although one search with the question finds 71% of the evidence (recall@5): the agent writes its own queries, searches again and reads files. A better ranking would more likely show up in turns and cost than in `correct`.
+- The answers are all correct although, when they were produced, one search with the question found 71% of the evidence (recall@5): the agent writes its own queries, searches again and reads files. A better ranking would more likely show up in turns and cost than in `correct`.
 - The two development answers rejected as unsupported: one gave the line limit of `read_snippet` from the tool's own description, without looking at the code or citing anything; the other explained an option with only a code comment as evidence.

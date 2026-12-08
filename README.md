@@ -122,7 +122,7 @@ Search is **hybrid**: two rankings, fused with [Reciprocal Rank Fusion](https://
 
 | Ranking | Good at | How |
 |---|---|---|
-| By words | Exact names | SQLite full-text search (BM25); `readSnippet` also matches `read` and `snippet` |
+| By words | Exact names | SQLite full-text search (BM25); `readSnippet` also matches `read` and `snippet`; words like "the" or "como" are left out |
 | By meaning | Descriptions, other languages | Cosine similarity between embeddings |
 
 Embeddings come from [EmbeddingGemma 2](https://huggingface.co/onnx-community/embeddinggemma-2-ONNX) (Apache-2.0) running **on your CPU**: no API key, and nothing is sent anywhere to index or search. What the agent or another MCP client retrieves still goes to its model.
@@ -131,7 +131,7 @@ Embeddings come from [EmbeddingGemma 2](https://huggingface.co/onnx-community/em
 - Indexing this repository (278 chunks) took about 40 seconds on the development machine; with the model loaded, expect about 1.2 GB of memory. Running it again only processes what changed.
 - The index **holds a copy of file contents**. It is kept outside the indexed repository, in `~/.repo-sage/indexes` (override with `REPO_SAGE_INDEX_DIR`). Delete the file to discard it.
 - A result is only returned if its file can still be read under the current rules and has not changed since it was indexed. Otherwise the file is reported as out of date.
-- Ranking quality is measured by the [retrieval eval](docs/evals.md): hybrid search finds 71% of the needed evidence in its top 5 passages, against 60% by words only. CI fails a pull request that lowers these numbers.
+- Ranking quality is measured by the [retrieval eval](docs/evals.md): hybrid search finds 87% of the needed evidence in its top 5 passages, against 65% by words only. CI fails a pull request that lowers these numbers.
 
 ## Answers with citations
 
