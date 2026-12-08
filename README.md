@@ -141,14 +141,14 @@ The check proves that the cited lines **exist**, not that they support the claim
 
 ## LangGraph agent (in progress)
 
-[python/](python/) rebuilds the agent with LangGraph, to compare both on the same eval. It uses the same MCP server, unchanged, and the same [system prompt](prompts/system.md). So far it connects to the server; the graph comes next.
+[python/](python/) rebuilds the agent with LangGraph, to compare both on the same eval. It uses the same MCP server, unchanged, and the same [system prompt](prompts/system.md). The graph, its limits and its cost are described in [docs/langgraph.md](docs/langgraph.md); the comparison comes next.
 
 Requirements: [uv](https://docs.astral.sh/uv/), besides `npm install` at the root (it starts the TypeScript server).
 
 ```bash
 cd python
 uv run python -m repo_sage_graph tools ..   # lists the server's tools (no API calls)
-uv run pytest
+uv run pytest                               # no API calls either
 ```
 
 ## Project layout
