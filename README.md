@@ -12,7 +12,7 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 | 1 | Agent with the Claude Agent SDK + custom tools | ✅ done |
 | 2 | Own MCP server exposing repository search tools | ✅ done |
 | 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ✅ done |
-| 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | 🚧 retrieval checked in CI; answer judge calibrated |
+| 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ✅ done |
 | 5 | Orchestrator rewritten with LangGraph (Python) and compared | ⏳ |
 | 6 | Polish: diagrams, demo GIF, Docker | ⏳ |
 

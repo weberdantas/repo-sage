@@ -45,7 +45,7 @@ npm run eval:retrieval -- --check
 - The comparison is of totals, holdout included, so no individual holdout result is shown.
 - CI downloads the embedding model once and caches it.
 
-### Baseline (v0.3.0)
+### Baseline (corpus v0.3.0)
 
 26 questions with evidence:
 
@@ -136,7 +136,7 @@ How much to trust these numbers:
 - **The person rejected none of the 19 answers** under that rule, so agreement only shows the judge doesn't reject good ones. Whether it catches bad ones rests on the broken answers, which are few and written by the same author as the instructions.
 - Each result is a single run, and a judge's verdicts can differ between runs.
 
-### Results (v0.3.0)
+### Results (corpus v0.3.0)
 
 30 questions answered by Claude Sonnet 5.5 and graded by Claude Opus 5.5:
 
