@@ -41,7 +41,7 @@
       ],
       "answer": [
         "Combines several rankings by position only, with Reciprocal Rank Fusion.",
-        "Each item scores the sum of 1 / (K + position), with K = 60."
+        "Each item scores the sum of 1 / (K + position) over the rankings, with K = 60 and positions counted from 1."
       ]
     },
     {

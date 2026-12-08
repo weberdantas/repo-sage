@@ -1,6 +1,6 @@
 # Evals
 
-Measurements that say whether a change made repo-sage better or worse. So far they cover **retrieval**; judging the answers comes next.
+Measurements that say whether a change made repo-sage better or worse. They cover **retrieval**, checked on every pull request, and the **answers**, run by hand.
 
 ## The dataset
 
@@ -32,7 +32,7 @@ It needs no API key. It indexes a fresh copy of the corpus and runs each questio
 | files | The same, counting any passage of the right file |
 | MRR | 1 / position of the first useful passage, averaged |
 
-## In CI
+### In CI
 
 Every pull request runs the eval and fails if search got worse than [`evals/baseline.json`](../evals/baseline.json):
 
@@ -45,7 +45,7 @@ npm run eval:retrieval -- --check
 - The comparison is of totals, holdout included, so no individual holdout result is shown.
 - CI downloads the embedding model once and caches it.
 
-## Baseline (v0.3.0)
+### Baseline (v0.3.0)
 
 26 questions with evidence:
 
@@ -68,3 +68,79 @@ Reading it:
 - With 26 questions, one question is worth about 4 points: small differences mean little.
 
 The dataset was written with an AI assistant from the code itself, so it is likely easier than questions from someone who doesn't know the project. After a first run, the evidence of all questions was widened to accept documentation and header comments that also answer them.
+
+## Answers
+
+The agent answers the same questions about the same frozen copy, and each answer is checked twice:
+
+- **By code:** whether the cited files and lines exist.
+- **By a judge model** (Claude Opus 5.5): `correct`, whether the answer agrees with the reference points of the dataset, and `supported`, whether the cited lines back what it claims.
+
+`supported` is strict about what counts as evidence:
+
+- Each claim that answers the question (the reference points say which) must be shown by the cited lines, in code, configuration or a test.
+- A code comment or documentation that describes the code is not evidence of what it does. Documentation counts for what it says itself, such as how to install the project.
+- A side detail without a citation doesn't matter; a cited line that contradicts any detail does.
+- Saying that something doesn't exist needs no citation.
+
+These commands call the API and cost money, so they run by hand and not in CI. They need `ANTHROPIC_API_KEY` in `.env` and the embedding model.
+
+```bash
+npm run eval:answers -- ask --only "exact-secret-check,concept-start-server,multi-run-limits"
+npm run eval:answers -- ask --all      # the questions not answered yet
+npm run eval:answers -- review         # writes the file a person grades
+npm run eval:answers -- calibrate      # compares the judge with those grades
+npm run eval:answers -- judge          # grades every answer
+```
+
+- `ask` saves each answer as it arrives and doesn't ask it twice. It stops starting questions after about US$1 (`--max-usd`), and each question has the agent's own limit of US$0.50.
+- A search that fails or falls back to words stops the run, so a broken setup is not scored as a bad answer.
+
+### Trusting the judge
+
+A judge is only useful if it says what a person would. `review` writes the 20 development answers to `.data/evals/review.md`, without any verdict; a person writes `s` or `n` for each criterion, and `calibrate` grades the same answers and reports the agreement, counting separately the answers the person rejected. The target is 90%; below it, the judge's instructions or model change. The result is kept in `evals/calibration.json`.
+
+Most answers are good, so a judge that approves everything would agree often. `calibrate` therefore also grades the answers of [`evals/controls.json`](../evals/controls.json), broken on purpose: some carry the lines cited by another answer, others have one claim rewritten to be false. The judge has to reject them. The changes are written against the saved answers, so new answers need new controls.
+
+### Calibration
+
+19 development answers graded by a person, and the 9 broken ones:
+
+| Judge | `correct` agreement | `supported` agreement | Broken rejected (`correct`) | Broken rejected (`supported`) | Cost per calibration |
+|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 19/19 | 18/19 | 4/5 | 9/9 | about US$0.01 |
+| **Claude Opus 5.5** | **19/19** | **18/19** | **5/5** | **9/9** | about US$0.38 |
+
+Opus is the judge. Haiku accepted as correct an answer that contradicted itself about the very thing asked. `evals/calibration.json` holds the Opus run.
+
+How much to trust these numbers:
+
+- **They are optimistic.** The instructions were changed several times while looking at these same answers. The first round, with Haiku and no written rule for `supported`, agreed on 17/18 `correct` and 10/18 `supported`; the strict rule was then written and the person graded `supported` again.
+- **The person rejected none of the 19 answers** under that rule, so agreement only shows the judge doesn't reject good ones. Whether it catches bad ones rests on the broken answers, which are few and written by the same author as the instructions.
+- Each result is a single run, and a judge's verdicts can differ between runs.
+
+### Results (v0.3.0)
+
+30 questions answered by Claude Sonnet 5.5 and graded by Claude Opus 5.5:
+
+| Questions | `correct` | `supported` |
+|---|---|---|
+| All | **30/30** | **26/30** |
+| Development | 20/20 | 18/20 |
+| Holdout | 10/10 | 8/10 |
+
+| By category | `correct` | `supported` |
+|---|---|---|
+| `exact` | 5/5 | 4/5 |
+| `concept` | 14/14 | 11/14 |
+| `multi` | 4/4 | 4/4 |
+| `docs` | 3/3 | 3/3 |
+| `unanswerable` | 4/4 | 4/4 |
+
+None of the 229 citations points to a file or line that doesn't exist. Answering cost about US$0.60 (US$0.02 per question) and judging about US$0.42.
+
+Reading it:
+
+- **`correct` has no room left to measure improvement.** The questions are too easy for this agent, or the reference points too lenient: it can tell that a change broke the answers, not that one made them better.
+- The answers are all correct although one search with the question finds 71% of the evidence (recall@5): the agent writes its own queries, searches again and reads files. A better ranking would more likely show up in turns and cost than in `correct`.
+- The two development answers rejected as unsupported: one gave the line limit of `read_snippet` from the tool's own description, without looking at the code or citing anything; the other explained an option with only a code comment as evidence.

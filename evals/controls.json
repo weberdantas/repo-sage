@@ -1,0 +1,31 @@
+[
+  { "id": "concept-path-escape", "citedFrom": "concept-query-syntax" },
+  { "id": "concept-split-classes", "citedFrom": "concept-start-server" },
+  { "id": "concept-stale-files", "citedFrom": "multi-add-language" },
+  { "id": "concept-interrupted-index", "citedFrom": "docs-ci-node" },
+  {
+    "id": "concept-start-server",
+    "find": "como um subprocesso stdio nas opções, e o Claude Agent SDK o executa",
+    "replace": "como um serviço HTTP nas opções, que precisa já estar rodando antes do agente"
+  },
+  {
+    "id": "exact-fuse-rankings",
+    "find": "soma `1 / (K + posição + 1)` ao score do item",
+    "replace": "soma ao score do item a pontuação original daquela lista, multiplicada por `K`"
+  },
+  {
+    "id": "concept-query-syntax",
+    "find": "Ela coloca cada termo entre aspas duplas e os une com ` OR `.",
+    "replace": "Ela deixa cada termo sem aspas, para que operadores como `NEAR` continuem funcionando."
+  },
+  {
+    "id": "concept-markdown-headings",
+    "find": "Os arquivos Markdown são divididos nos títulos (headings)",
+    "replace": "Os arquivos Markdown são divididos a cada 80 linhas, sem olhar os títulos (headings)"
+  },
+  {
+    "id": "none-rate-limit",
+    "find": "Não encontrei nenhum limite de requisições por minuto para o servidor MCP.",
+    "replace": "O servidor MCP limita cada cliente a 60 requisições por minuto."
+  }
+]
