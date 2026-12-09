@@ -42,7 +42,7 @@ flowchart LR
   tools -- "semantic_search" --> index
 ```
 
-The agent has no built-in tools: what it can see in a repository is exactly what the server returns.
+The agent has no built-in tools: what it can see in a repository is exactly what the server returns. [Architecture](docs/architecture.md) has the parts in detail, the path of a question and how indexing and search work.
 
 ## Getting started
 
@@ -169,7 +169,7 @@ src/
 evals/               eval dataset and baseline
 prompts/             the system prompt both agents use
 python/              the agent rebuilt with LangGraph
-docs/                guides and eval results
+docs/                architecture, guides and eval results
 ```
 
 ## Workflow
