@@ -1,0 +1,35 @@
+$ npm run hello -- "Where does the server decide that a file is a secret, and which files does it refuse?"
+
+[tool] mcp__repo__semantic_search {"query":"decide whether a file is secret and refuse to read it"}
+
+[tool] mcp__repo__search_code {"query":"secret"}
+
+[assistant] The decision is made by name only, in one function: `isSecretFile` in `src/security/secrets.ts`.
+
+**How it decides** (`src/security/secrets.ts:23-33`)
+- It takes the last path component and lowercases it.
+- It strips a trailing Windows `::$DATA` stream suffix, and trailing dots and spaces, because Windows ignores those.
+- It then applies these rules:
+  - `.env.example` is allowed.
+  - `.npmrc` is refused, because it may hold registry tokens.
+  - Anything ending in `.pem` or `.key` is refused.
+  - Anything ending in `.env` or starting with `.env.` is refused.
+
+**Which files are refused**
+- `.env` and `*.env`, such as `prod.env`.
+- `.env.local`, `.env.production` and other `.env.*` files, except `.env.example`.
+- `.npmrc`.
+- `*.pem` and `*.key`.
+
+The README lists the same set (`README.md:99`).
+
+**Where it's enforced**
+- **Reading:** `allowedSegments` calls `isSecretFile` on the final path segment and throws `access to secret files is blocked` (`src/tools/read-snippet.ts:35`).
+- **Listing and searching:** the directory walk skips secret files (`src/tools/repo-files.ts:63`).
+- **Second layer:** `SECRET_DENY_RULES` in `src/security/secrets.ts:13-21` is passed to the SDK as `disallowedTools` (`src/agent-options.ts:33`). It has `Read(...)` deny patterns for the same file types.
+
+**Limitation:** matching is by file name only. A key pasted into a source file, or kept in a file with some other name, will be returned like any other content (`README.md:102`).
+
+Citations: 7 checked, all point to existing lines.
+
+--- done: 3 turns, ~$0.0236 ---

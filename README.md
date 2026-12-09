@@ -44,6 +44,14 @@ flowchart LR
 
 The agent has no built-in tools: what it can see in a repository is exactly what the server returns. [Architecture](docs/architecture.md) has the parts in detail, the path of a question and how indexing and search work.
 
+## Demo
+
+A real run on this repository, with the first question tried and nothing edited: two tool calls, an answer with citations, and every citation checked against the code.
+
+![Terminal session: the agent searches the repository and explains where secret files are refused, citing files and lines](docs/demo.svg)
+
+It took 3 turns and about US$0.02 with Claude Sonnet 5.5. I checked the cited lines by hand and they say what the answer claims. The text of the session is in [docs/demo.txt](docs/demo.txt); the line numbers it cites are those of commit `eec833b`.
+
 ## Getting started
 
 Requirements: Node.js 22.13+.

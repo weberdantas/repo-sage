@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="793" height="883" viewBox="0 0 793 883" role="img" aria-label="Terminal session: repo-sage answers where the server decides that a file is a secret, with citations. Full text in demo.txt.">
+<rect width="793" height="883" rx="10" fill="#0d1117"/>
+<circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
+<g font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace" font-size="13">
+<text x="22" y="44" fill="#e6edf3" font-weight="bold" xml:space="preserve">$ npm run hello -- "Where does the server decide that a file is a secret, and which files does</text>
+<text x="22" y="63" fill="#e6edf3" font-weight="bold" xml:space="preserve">it refuse?"</text>
+<text x="22" y="82" fill="#c9d1d9" xml:space="preserve"></text>
+<text x="22" y="101" fill="#79c0ff" xml:space="preserve">[tool] mcp__repo__semantic_search {"query":"decide whether a file is secret and refuse to read</text>
+<text x="22" y="120" fill="#79c0ff" xml:space="preserve">it"}</text>
+<text x="22" y="139" fill="#c9d1d9" xml:space="preserve"></text>
+<text x="22" y="158" fill="#79c0ff" xml:space="preserve">[tool] mcp__repo__search_code {"query":"secret"}</text>
+<text x="22" y="177" fill="#c9d1d9" xml:space="preserve"></text>
+<text x="22" y="196" fill="#c9d1d9" xml:space="preserve">[assistant] The decision is made by name only, in one function: `isSecretFile` in</text>
+<text x="22" y="215" fill="#c9d1d9" xml:space="preserve">`src/security/secrets.ts`.</text>
+<text x="22" y="234" fill="#c9d1d9" xml:space="preserve"></text>
+<text x="22" y="253" fill="#c9d1d9" xml:space="preserve">How it decides (`src/security/secrets.ts:23-33`)</text>
+<text x="22" y="272" fill="#c9d1d9" xml:space="preserve">- It takes the last path component and lowercases it.</text>
+<text x="22" y="291" fill="#c9d1d9" xml:space="preserve">- It strips a trailing Windows `::$DATA` stream suffix, and trailing dots and spaces, because</text>
+<text x="22" y="310" fill="#c9d1d9" xml:space="preserve">  Windows ignores those.</text>
+<text x="22" y="329" fill="#c9d1d9" xml:space="preserve">- It then applies these rules:</text>
+<text x="22" y="348" fill="#c9d1d9" xml:space="preserve">  - `.env.example` is allowed.</text>
+<text x="22" y="367" fill="#c9d1d9" xml:space="preserve">  - `.npmrc` is refused, because it may hold registry tokens.</text>
+<text x="22" y="386" fill="#c9d1d9" xml:space="preserve">  - Anything ending in `.pem` or `.key` is refused.</text>
+<text x="22" y="405" fill="#c9d1d9" xml:space="preserve">  - Anything ending in `.env` or starting with `.env.` is refused.</text>
+<text x="22" y="424" fill="#c9d1d9" xml:space="preserve"></text>
+<text x="22" y="443" fill="#c9d1d9" xml:space="preserve">Which files are refused</text>
+<text x="22" y="462" fill="#c9d1d9" xml:space="preserve">- `.env` and `*.env`, such as `prod.env`.</text>
+<text x="22" y="481" fill="#c9d1d9" xml:space="preserve">- `.env.local`, `.env.production` and other `.env.*` files, except `.env.example`.</text>
+<text x="22" y="500" fill="#c9d1d9" xml:space="preserve">- `.npmrc`.</text>
+<text x="22" y="519" fill="#c9d1d9" xml:space="preserve">- `*.pem` and `*.key`.</text>
+<text x="22" y="538" fill="#c9d1d9" xml:space="preserve"></text>
+<text x="22" y="557" fill="#c9d1d9" xml:space="preserve">The README lists the same set (`README.md:99`).</text>
+<text x="22" y="576" fill="#c9d1d9" xml:space="preserve"></text>
+<text x="22" y="595" fill="#c9d1d9" xml:space="preserve">Where it's enforced</text>
+<text x="22" y="614" fill="#c9d1d9" xml:space="preserve">- Reading: `allowedSegments` calls `isSecretFile` on the final path segment and throws `access</text>
+<text x="22" y="633" fill="#c9d1d9" xml:space="preserve">  to secret files is blocked` (`src/tools/read-snippet.ts:35`).</text>
+<text x="22" y="652" fill="#c9d1d9" xml:space="preserve">- Listing and searching: the directory walk skips secret files (`src/tools/repo-files.ts:63`).</text>
+<text x="22" y="671" fill="#c9d1d9" xml:space="preserve">- Second layer: `SECRET_DENY_RULES` in `src/security/secrets.ts:13-21` is passed to the SDK as</text>
+<text x="22" y="690" fill="#c9d1d9" xml:space="preserve">  `disallowedTools` (`src/agent-options.ts:33`). It has `Read(...)` deny patterns for the same</text>
+<text x="22" y="709" fill="#c9d1d9" xml:space="preserve">  file types.</text>
+<text x="22" y="728" fill="#c9d1d9" xml:space="preserve"></text>
+<text x="22" y="747" fill="#c9d1d9" xml:space="preserve">Limitation: matching is by file name only. A key pasted into a source file, or kept in a file</text>
+<text x="22" y="766" fill="#c9d1d9" xml:space="preserve">with some other name, will be returned like any other content (`README.md:102`).</text>
+<text x="22" y="785" fill="#c9d1d9" xml:space="preserve"></text>
+<text x="22" y="804" fill="#7ee787" xml:space="preserve">Citations: 7 checked, all point to existing lines.</text>
+<text x="22" y="823" fill="#c9d1d9" xml:space="preserve"></text>
+<text x="22" y="842" fill="#7ee787" xml:space="preserve">--- done: 3 turns, ~$0.0236 ---</text>
+</g>
+</svg>
