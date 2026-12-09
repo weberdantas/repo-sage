@@ -162,5 +162,5 @@ None of the 229 citations points to a file or line that doesn't exist. Answering
 Reading it:
 
 - **`correct` has no room left to measure improvement.** The questions are too easy for this agent, or the reference points too lenient: it can tell that a change broke the answers, not that one made them better.
-- The answers are all correct although, when they were produced, one search with the question found 71% of the evidence (recall@5): the agent writes its own queries, searches again and reads files. A better ranking would more likely show up in turns and cost than in `correct`.
+- The answers are all correct although, when they were produced, one search with the question found 71% of the evidence (recall@5): the agent writes its own queries, searches again and reads files. A better ranking would more likely show up in turns and cost than in `correct`. Asked again after the ranking change, the same agent took 3.6 turns and US$0.59, against 3.7 and US$0.60: no difference that single runs can show.
 - The two development answers rejected as unsupported: one gave the line limit of `read_snippet` from the tool's own description, without looking at the code or citing anything; the other explained an option with only a code comment as evidence.

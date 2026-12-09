@@ -1,6 +1,6 @@
 [project]
 name = "repo-sage-graph"
-version = "0.4.0"
+version = "0.5.0"
 description = "The repo-sage agent rebuilt with LangGraph, to compare with the Claude Agent SDK one"
 requires-python = ">=3.11"
 license = "MIT"

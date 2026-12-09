@@ -1,6 +1,6 @@
 # repo-sage
 
-> Working name. An agentic RAG assistant that answers questions and performs tasks over a code repository and its documents — built step by step with the **Claude Agent SDK**, **MCP**, **RAG** and **evals**, in TypeScript.
+> Working name. An agentic RAG assistant that answers questions and performs tasks over a code repository and its documents — built step by step with the **Claude Agent SDK**, **MCP**, **RAG** and **evals**, in TypeScript, with the agent rebuilt in **LangGraph** (Python) to compare.
 
 This is a learning-in-public project: each phase is a self-contained, runnable milestone (one tag/commit per phase).
 
@@ -13,7 +13,7 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 | 2 | Own MCP server exposing repository search tools | ✅ done |
 | 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ✅ done |
 | 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ✅ done |
-| 5 | Orchestrator rewritten with LangGraph (Python) and compared | 🚧 in progress |
+| 5 | Orchestrator rewritten with LangGraph (Python) and compared | ✅ done |
 | 6 | Polish: diagrams, demo GIF, Docker | ⏳ |
 
 ## How it fits together
@@ -21,6 +21,7 @@ This is a learning-in-public project: each phase is a self-contained, runnable m
 ```mermaid
 flowchart LR
   agent["repo-sage agent<br/>(Claude Agent SDK)"]
+  graphAgent["the same agent<br/>(LangGraph, Python)"]
   clients["Claude Code,<br/>Claude Desktop,<br/>any MCP client"]
 
   subgraph server["repo-sage MCP server"]
@@ -34,6 +35,7 @@ flowchart LR
   index[("Search index<br/>outside the repository")]
 
   agent -- "stdio" --> tools
+  graphAgent -- "stdio" --> tools
   clients -- "stdio" --> tools
   rules -- "read only" --> repo
   repo --> indexer --> index
@@ -139,9 +141,9 @@ The agent is asked to back its claims with citations such as `src/rag/rank.ts:9-
 
 The check proves that the cited lines **exist**, not that they support the claim. Measuring that is part of the evals phase.
 
-## LangGraph agent (in progress)
+## LangGraph agent
 
-[python/](python/) rebuilds the agent with LangGraph, to compare both on the same eval. It uses the same MCP server, unchanged, and the same [system prompt](prompts/system.md). The graph, its limits and its cost are described in [docs/langgraph.md](docs/langgraph.md); the comparison comes next.
+[python/](python/) rebuilds the agent with LangGraph, to compare both on the same eval. It uses the same MCP server, unchanged, and the same [system prompt](prompts/system.md). On the 30 questions of the eval both answered all correctly; LangGraph cost about 10% less and needed four times the code. The graph and the full [comparison](docs/langgraph.md#comparison) are in the docs.
 
 Requirements: [uv](https://docs.astral.sh/uv/), besides `npm install` at the root (it starts the TypeScript server).
 
