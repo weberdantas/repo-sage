@@ -137,7 +137,7 @@ Search is **hybrid**: two rankings, fused with [Reciprocal Rank Fusion](https://
 
 Embeddings come from [EmbeddingGemma 2](https://huggingface.co/onnx-community/embeddinggemma-2-ONNX) (Apache-2.0) running **on your CPU**: no API key, and nothing is sent anywhere to index or search. What the agent or another MCP client retrieves still goes to its model.
 
-- The first `index` run downloads about 207 MB to `~/.repo-sage/models` (override with `REPO_SAGE_MODEL_DIR`). Only that command downloads it; searching never does. `--text-only` skips the model altogether.
+- The first `index` run downloads about 207 MB to `~/.repo-sage/models` (override with `REPO_SAGE_MODEL_DIR`). Only that command downloads it; searching never does. Once it is on disk, loading it makes no network request, so indexing and searching work offline. `--text-only` skips the model altogether.
 - Indexing this repository (278 chunks) took about 40 seconds on the development machine; with the model loaded, expect about 1.2 GB of memory. Running it again only processes what changed.
 - The index **holds a copy of file contents**. It is kept outside the indexed repository, in `~/.repo-sage/indexes` (override with `REPO_SAGE_INDEX_DIR`). Delete the file to discard it.
 - A result is only returned if its file can still be read under the current rules and has not changed since it was indexed. Otherwise the file is reported as out of date.

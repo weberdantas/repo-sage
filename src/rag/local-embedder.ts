@@ -40,16 +40,22 @@ export function createLocalEmbedder({
   async function load() {
     const { AutoConfig, AutoModel, AutoTokenizer, env } = await import("@huggingface/transformers");
     env.cacheDir = modelDir;
-    const from = { revision: REVISION, local_files_only: !allowDownload };
+    // Once downloaded, load from the folder itself. By name, the library asks the
+    // hub whether the tokenizer exists on every load, and fails without a network.
+    const downloaded = isModelDownloaded(modelDir);
+    const source = downloaded ? join(modelDir, MODEL, REVISION) : MODEL;
+    const from = downloaded
+      ? { local_files_only: true }
+      : { revision: REVISION, local_files_only: !allowDownload };
 
     let tokenizer: Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>>;
     let model: Awaited<ReturnType<typeof AutoModel.from_pretrained>>;
     try {
-      const config = await AutoConfig.from_pretrained(MODEL, from);
+      const config = await AutoConfig.from_pretrained(source, from);
       // Text only: without this the image and audio encoders are downloaded too.
       Object.assign(config, { vision_config: null, audio_config: null });
-      tokenizer = await AutoTokenizer.from_pretrained(MODEL, from);
-      model = await AutoModel.from_pretrained(MODEL, { ...from, config, dtype: DTYPE, device: "cpu" });
+      tokenizer = await AutoTokenizer.from_pretrained(source, from);
+      model = await AutoModel.from_pretrained(source, { ...from, config, dtype: DTYPE, device: "cpu" });
     } catch (error) {
       const hint = allowDownload ? "" : "; run the index command to download it";
       throw new Error(`the embedding model could not be loaded${hint} (${(error as Error).message})`);
