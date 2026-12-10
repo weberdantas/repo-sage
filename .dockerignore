@@ -1,0 +1,13 @@
+# Only what the image needs is sent to the builder. Secrets above all.
+*
+
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!src/
+!prompts/
+!docker/
+
+# Tests are not compiled into the image.
+**/*.test.ts

@@ -77,6 +77,8 @@ Useful scripts:
 | `npm run eval:answers -- <command>` | Asks the agent the dataset and judges the answers ([guide](docs/evals.md); **costs money**) |
 | `npm run check:secrets` | Live check that the agent cannot get a fake secret and only has our tools (calls the API) |
 
+No Node.js? The whole thing also runs in one [Docker image](docs/docker.md), with the model inside and no network needed to index or search.
+
 ## MCP server
 
 A standalone [Model Context Protocol](https://modelcontextprotocol.io) server over stdio, built with the MCP TypeScript SDK v2. MCP clients start it themselves:
@@ -175,6 +177,7 @@ src/
   mcp/               MCP server over stdio, how the agent launches it, protocol tests
   phase1/            Claude Agent SDK basics
 evals/               eval dataset and baseline
+docker/              entry point of the Docker image (see Dockerfile)
 prompts/             the system prompt both agents use
 python/              the agent rebuilt with LangGraph
 docs/                architecture, guides and eval results

@@ -66,6 +66,18 @@ jobs:
       # Fails when search ranks worse than evals/baseline.json. No API key needed.
       - run: npm run eval:retrieval -- --check --download-model
 
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t repo-sage .
+      # The model is inside the image: indexing and searching need no network.
+      - run: |
+          docker run --rm --network none -v "$PWD:/repo:ro" -v index:/data/index repo-sage index
+          docker run --rm --network none -v "$PWD:/repo:ro" -v index:/data/index repo-sage search secret files | tee search.txt
+          grep -q "Search mode: hybrid" search.txt
+
   python:
     name: LangGraph agent (Python)
     runs-on: ubuntu-latest
