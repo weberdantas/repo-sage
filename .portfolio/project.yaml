@@ -1,0 +1,47 @@
+# Read by my portfolio site. It is only shown when status is "published"
+# and the GitHub repository has the "portfolio" topic.
+schemaVersion: 1
+status: draft            # draft | published | archived
+slug: repo-sage
+featured: true
+order: 10                # lower comes first among the featured ones
+period: { start: "2026-12", end: "2026-12" }
+title:
+  pt: repo-sage — perguntas sobre código, com citações
+  en: repo-sage — questions about code, answered with citations
+summary:
+  pt: Agente somente leitura que responde perguntas sobre um repositório citando arquivos e linhas, com servidor MCP próprio, busca híbrida local e avaliações.
+  en: A read-only agent that answers questions about a repository, citing files and lines, with its own MCP server, local hybrid search and evals.
+focus: [ai, backend]
+problem:
+  pt: Entender um repositório desconhecido leva tempo, e a resposta de um modelo só é útil se der para conferir de onde ela veio.
+  en: Understanding an unfamiliar repository takes time, and a model's answer is only useful if you can check where it came from.
+solution:
+  pt: Um agente com o Claude Agent SDK que só enxerga o código por um servidor MCP próprio, busca por palavras e por significado na própria máquina e tem as citações conferidas. O mesmo agente foi refeito em LangGraph para comparar.
+  en: A Claude Agent SDK agent that only sees the code through its own MCP server, searches by words and by meaning on your machine and has its citations checked. The same agent was rebuilt in LangGraph to compare.
+highlights:
+  pt:
+    - Busca híbrida local (SQLite FTS5 e embeddings na CPU), sem enviar nada para indexar ou buscar
+    - Avaliações com 30 perguntas e juiz calibrado; o CI barra pull requests que pioram a busca
+    - Agente sem ferramentas nativas e servidor que recusa arquivos de segredo pelo nome
+    - Roda com Node.js ou em uma imagem Docker com o modelo de embeddings dentro
+  en:
+    - Local hybrid search (SQLite FTS5 and embeddings on the CPU), sending nothing to index or search
+    - Evals with 30 questions and a calibrated judge; CI fails pull requests that make retrieval worse
+    - An agent with no built-in tools and a server that refuses secret files by name
+    - Runs with Node.js or in one Docker image with the embedding model inside
+metrics:                 # measured in docs/evals.md and docs/langgraph.md
+  - label: { pt: evidência no top 5 (65% só por palavras), en: evidence in the top 5 (65% by words only) }
+    value: "87%"
+  - label: { pt: respostas julgadas corretas, en: answers judged correct }
+    value: "30/30"
+  - label: { pt: respostas totalmente apoiadas nas linhas citadas, en: answers fully supported by the cited lines }
+    value: "25/30"
+stack:
+  ai: [Claude Agent SDK, MCP, RAG, EmbeddingGemma, LangGraph]
+  backend: [TypeScript, Node.js, Python, SQLite]
+  infra: [Docker, GitHub Actions]
+links:
+  repo: auto             # shown only while the repository is public
+  docs: https://github.com/weberdantas/repo-sage/blob/main/docs/architecture.md
+confidential: false

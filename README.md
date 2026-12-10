@@ -47,16 +47,86 @@ The agent has no built-in tools: what it can see in a repository is exactly what
 
 ## Getting started
 
-Requirements: Node.js 22.13+.
+Requirements: Node.js 22.13+ and git. An [Anthropic API key](https://console.anthropic.com/) is needed **only to ask the agent**: indexing, searching and the MCP server run without one.
+
+### 1. Install
 
 ```bash
+git clone https://github.com/weberdantas/repo-sage.git
+cd repo-sage
 npm install
-cp .env.example .env   # then put your ANTHROPIC_API_KEY in .env
-npm run index -- .     # optional: enables search by meaning (downloads about 207 MB once)
+npm run build
+```
+
+### 2. Try it without a key
+
+```bash
+npm run index -- .
+```
+
+```bash
+npm run search -- . where are secret files blocked
+```
+
+The first command downloads the embedding model once (about 207 MB). The second shows the passages the agent would get.
+
+### 3. Ask about this repository
+
+```bash
+cp .env.example .env
+```
+
+Put your key in `.env`, then:
+
+```bash
 npm run hello -- "What does this project do?"
 ```
 
-Useful scripts:
+Each question **costs money**: the [demo](#demo) one cost about US$0.02, and a run stops at 12 turns or US$0.50.
+
+### 4. Ask about your own repository
+
+`npm run hello` always reads repo-sage itself. For another project, index it from the repo-sage folder:
+
+```bash
+npm run index -- /path/to/your/project
+```
+
+Then run the compiled agent **from inside that project**, which is the directory it reads:
+
+```bash
+cd /path/to/your/project
+node --env-file=/path/to/repo-sage/.env /path/to/repo-sage/dist/phase1/hello-agent.js "Where is the database connection configured?"
+```
+
+What the agent reads is sent to the Claude API, so only use it on code you may share ([what is protected](#what-the-server-protects-and-what-it-doesnt)).
+
+### Without Node.js: Docker
+
+From the folder of the repository you want to read, after [building the image](docs/docker.md) (the same commands work in bash and PowerShell):
+
+```bash
+docker run --rm -v "${PWD}:/repo:ro" -v repo-sage-index:/data/index repo-sage index
+```
+
+```bash
+docker run --rm -e ANTHROPIC_API_KEY -v "${PWD}:/repo:ro" -v repo-sage-index:/data/index repo-sage ask "What does this project do?"
+```
+
+### From Claude Code or Claude Desktop
+
+The MCP server can be used on its own, with no key of its own: see [Using the MCP server](docs/using-the-mcp-server.md).
+
+### Configuration
+
+| Variable | What it changes | Default |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Required to ask the agent | (none) |
+| `AGENT_MODEL` | Model the agents use | `claude-sonnet-5-5` |
+| `REPO_SAGE_MODEL_DIR` | Where the embedding model is kept | `~/.repo-sage/models` |
+| `REPO_SAGE_INDEX_DIR` | Where search indexes are kept | `~/.repo-sage/indexes` |
+
+### Scripts
 
 | Script | What it does |
 |---|---|
@@ -69,8 +139,6 @@ Useful scripts:
 | `npm run eval:retrieval` | Measures retrieval on the [eval dataset](docs/evals.md) (no API calls) |
 | `npm run eval:answers -- <command>` | Asks the agent the dataset and judges the answers ([guide](docs/evals.md); **costs money**) |
 | `npm run check:secrets` | Live check that the agent cannot get a fake secret and only has our tools (calls the API) |
-
-No Node.js? The whole thing also runs in one [Docker image](docs/docker.md), with the model inside and no network needed to index or search.
 
 ## MCP server
 
@@ -133,7 +201,7 @@ Search is **hybrid**: two rankings, fused with [Reciprocal Rank Fusion](https://
 Embeddings come from [EmbeddingGemma 2](https://huggingface.co/onnx-community/embeddinggemma-2-ONNX) (Apache-2.0) running **on your CPU**: no API key, and nothing is sent anywhere to index or search. What the agent or another MCP client retrieves still goes to its model.
 
 - The first `index` run downloads about 207 MB to `~/.repo-sage/models` (override with `REPO_SAGE_MODEL_DIR`). Only that command downloads it; searching never does. Once it is on disk, loading it makes no network request, so indexing and searching work offline. `--text-only` skips the model altogether.
-- Indexing this repository (278 chunks) took about 40 seconds on the development machine; with the model loaded, expect about 1.2 GB of memory. Running it again only processes what changed.
+- When this repository had 278 chunks (it has about 600 now), indexing it took about 40 seconds on the development machine; with the model loaded, expect about 1.2 GB of memory. Running it again only processes what changed.
 - The index **holds a copy of file contents**. It is kept outside the indexed repository, in `~/.repo-sage/indexes` (override with `REPO_SAGE_INDEX_DIR`). Delete the file to discard it.
 - A result is only returned if its file can still be read under the current rules and has not changed since it was indexed. Otherwise the file is reported as out of date.
 - Ranking quality is measured by the [retrieval eval](docs/evals.md): hybrid search finds 87% of the needed evidence in its top 5 passages, against 65% by words only. CI fails a pull request that lowers these numbers.
@@ -156,6 +224,12 @@ uv run python -m repo_sage_graph tools ..   # lists the server's tools (no API c
 uv run pytest                               # no API calls either
 ```
 
+To ask it something (**costs money**; it reads the key from the `.env` at the root):
+
+```bash
+uv run --env-file ../.env python -m repo_sage_graph ask .. "What does this project do?"
+```
+
 ## Project layout
 
 ```
@@ -174,6 +248,7 @@ docker/              entry point of the Docker image (see Dockerfile)
 prompts/             the system prompt both agents use
 python/              the agent rebuilt with LangGraph
 docs/                architecture, guides and eval results
+.portfolio/          how this project is presented on my portfolio site
 ```
 
 ## How it was built
