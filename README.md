@@ -1,20 +1,21 @@
 # repo-sage
 
-> Working name. An agentic RAG assistant that answers questions and performs tasks over a code repository and its documents — built step by step with the **Claude Agent SDK**, **MCP**, **RAG** and **evals**, in TypeScript, with the agent rebuilt in **LangGraph** (Python) to compare.
+[![CI](https://github.com/weberdantas/repo-sage/actions/workflows/ci.yml/badge.svg)](https://github.com/weberdantas/repo-sage/actions/workflows/ci.yml)
 
-This is a learning-in-public project: each phase is a self-contained, runnable milestone (one tag/commit per phase).
+Ask questions about a code repository and get answers that cite files and lines. A read-only agent built with the **Claude Agent SDK**, with its own **MCP** server, **hybrid search** that runs on your machine and **evals** that measure it. The same agent is rebuilt in **LangGraph** (Python) to compare.
 
-## Roadmap
+- **Retrieval:** hybrid search finds 87% of the needed evidence in its top 5 passages, against 65% by words only, and CI fails a pull request that lowers it ([evals](docs/evals.md)).
+- **Answers:** on 30 questions, 30 judged correct and 25 fully supported by the cited lines with the Agent SDK; LangGraph got 30 and 24, cost about 10% less and took four times the code ([comparison](docs/langgraph.md#comparison)).
+- **Safety:** the agent has no built-in tools. It sees only what the server returns, which never includes secret files by name ([what is protected, and what isn't](#what-the-server-protects-and-what-it-doesnt)).
+- **Easy to try:** Node.js, or one [Docker image](docs/docker.md) with the embedding model inside.
 
-| Phase | Deliverable | Status |
-|---|---|---|
-| 0 | Project setup: TypeScript, tooling, secrets handling | ✅ done |
-| 1 | Agent with the Claude Agent SDK + custom tools | ✅ done |
-| 2 | Own MCP server exposing repository search tools | ✅ done |
-| 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ✅ done |
-| 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ✅ done |
-| 5 | Orchestrator rewritten with LangGraph (Python) and compared | ✅ done |
-| 6 | Polish: diagrams, demo GIF, Docker | ⏳ |
+## Demo
+
+A real run on this repository, with the first question tried and nothing edited: two tool calls, an answer with citations, and every citation checked against the code.
+
+![Terminal session: the agent searches the repository and explains where secret files are refused, citing files and lines](docs/demo.svg)
+
+It took 3 turns and about US$0.02 with Claude Sonnet 5.5. The cited lines were also checked by hand: they say what the answer claims. The text of the session is in [docs/demo.txt](docs/demo.txt); the line numbers it cites are those of commit `eec833b`.
 
 ## How it fits together
 
@@ -43,14 +44,6 @@ flowchart LR
 ```
 
 The agent has no built-in tools: what it can see in a repository is exactly what the server returns. [Architecture](docs/architecture.md) has the parts in detail, the path of a question and how indexing and search work.
-
-## Demo
-
-A real run on this repository, with the first question tried and nothing edited: two tool calls, an answer with citations, and every citation checked against the code.
-
-![Terminal session: the agent searches the repository and explains where secret files are refused, citing files and lines](docs/demo.svg)
-
-It took 3 turns and about US$0.02 with Claude Sonnet 5.5. I checked the cited lines by hand and they say what the answer claims. The text of the session is in [docs/demo.txt](docs/demo.txt); the line numbers it cites are those of commit `eec833b`.
 
 ## Getting started
 
@@ -149,7 +142,7 @@ Embeddings come from [EmbeddingGemma 2](https://huggingface.co/onnx-community/em
 
 The agent is asked to back its claims with citations such as `src/rag/rank.ts:9-18`, citing only lines a tool showed it. After the answer, `npm run hello` checks every citation against the repository and lists the wrong ones: a file that doesn't exist or may not be read, or lines past its end.
 
-The check proves that the cited lines **exist**, not that they support the claim. Measuring that is part of the evals phase.
+The check proves that the cited lines **exist**, not that they support the claim. The [answer eval](docs/evals.md) measures that with a calibrated judge.
 
 ## LangGraph agent
 
@@ -182,6 +175,20 @@ prompts/             the system prompt both agents use
 python/              the agent rebuilt with LangGraph
 docs/                architecture, guides and eval results
 ```
+
+## How it was built
+
+A learning-in-public project: each phase is a self-contained, runnable milestone with its own tag.
+
+| Phase | Deliverable | Status |
+|---|---|---|
+| 0 | Project setup: TypeScript, tooling, secrets handling | ✅ done |
+| 1 | Agent with the Claude Agent SDK + custom tools | ✅ done |
+| 2 | Own MCP server exposing repository search tools | ✅ done |
+| 3 | RAG: code-aware chunking, embeddings, hybrid search, citations | ✅ done |
+| 4 | Evals: golden dataset, retrieval + faithfulness metrics, CI | ✅ done |
+| 5 | Orchestrator rewritten with LangGraph (Python) and compared | ✅ done |
+| 6 | Polish: diagrams, demo, Docker | ✅ done |
 
 ## Workflow
 

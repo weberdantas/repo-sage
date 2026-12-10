@@ -1,7 +1,22 @@
 {
   "name": "repo-sage",
-  "version": "0.5.0",
-  "description": "Agentic RAG assistant over code repositories and documents, built with Claude Agent SDK, MCP and evals",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ask questions about a code repository and get answers with citations: Claude Agent SDK, MCP, hybrid search and evals",
+  "author": "Weber Dantas",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/weberdantas/repo-sage.git"
+  },
+  "keywords": [
+    "claude",
+    "claude-agent-sdk",
+    "mcp",
+    "rag",
+    "evals",
+    "langgraph"
+  ],
   "scripts": {
     "test": "tsx --test \"src/**/*.test.ts\"",
     "hello": "tsx --env-file-if-exists=.env src/phase1/hello-agent.ts",
@@ -13,9 +28,6 @@
     "eval:retrieval": "tsx src/evals/run-retrieval.ts",
     "eval:answers": "tsx --env-file-if-exists=.env src/evals/run-answers.ts"
   },
-  "keywords": [],
-  "author": "",
-  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.13"
