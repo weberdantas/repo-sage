@@ -14,11 +14,11 @@ The repository to read is mounted at `/repo`, read only. The index is kept in a 
 
 ```bash
 # Build the index, then look at what a query retrieves
-docker run --rm -v "$PWD:/repo:ro" -v repo-sage-index:/data/index repo-sage index
-docker run --rm -v "$PWD:/repo:ro" -v repo-sage-index:/data/index repo-sage search where are secret files blocked
+docker run --rm -v "${PWD}:/repo:ro" -v repo-sage-index:/data/index repo-sage index
+docker run --rm -v "${PWD}:/repo:ro" -v repo-sage-index:/data/index repo-sage search where are secret files blocked
 ```
 
-On Windows, use `${PWD}` in PowerShell and `"$(pwd -W):/repo:ro"` in Git Bash with `MSYS_NO_PATHCONV=1`.
+These work as written in bash and PowerShell. In Git Bash on Windows, use `"$(pwd -W):/repo:ro"` with `MSYS_NO_PATHCONV=1`.
 
 | Command | What it does | Needs |
 |---|---|---|
@@ -30,8 +30,7 @@ On Windows, use `${PWD}` in PowerShell and `"$(pwd -W):/repo:ro"` in Git Bash wi
 ## The agent
 
 ```bash
-docker run --rm -e ANTHROPIC_API_KEY -v "$PWD:/repo:ro" -v repo-sage-index:/data/index \
-  repo-sage ask "What does this project do?"
+docker run --rm -e ANTHROPIC_API_KEY -v "${PWD}:/repo:ro" -v repo-sage-index:/data/index repo-sage ask "What does this project do?"
 ```
 
 `-e ANTHROPIC_API_KEY` with no value passes the variable from your shell, so the key never appears in the command. If it only lives in a `.env` file, use `--env-file .env` instead (the file must hold plain `NAME=value` lines, without quotes). That file stays outside the container: do not mount a folder with a `.env` in it if a folder without one will do. The server refuses secret files, but a file that is not mounted cannot leak.
