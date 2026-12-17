@@ -5,7 +5,7 @@ status: published        # draft | published | archived
 slug: repo-sage
 priority: 1              # 1 to 3, lower comes first
 cover: cover.png
-# Not shown by the site yet: featured, order, problem, solution, metrics, links.docs.
+# Not shown by the site yet: featured, order.
 featured: true
 order: 10
 period: { start: "2026-12", end: "2026-12" }
@@ -31,13 +31,11 @@ highlights:
     - Avaliações com 30 perguntas e juiz calibrado; o CI barra pull requests que pioram a busca
     - Agente sem ferramentas nativas e servidor que recusa arquivos de segredo pelo nome
     - Roda com Node.js ou em uma imagem Docker com o modelo de embeddings dentro
-    - "87% da evidência necessária no top 5 (65% só por palavras); 30 de 30 respostas julgadas corretas e 25 de 30 totalmente apoiadas nas linhas citadas"
   en:
     - Local hybrid search (SQLite FTS5 and embeddings on the CPU), sending nothing to index or search
     - Evals with 30 questions and a calibrated judge; CI fails pull requests that make retrieval worse
     - An agent with no built-in tools and a server that refuses secret files by name
     - Runs with Node.js or in one Docker image with the embedding model inside
-    - "87% of the needed evidence in the top 5 (65% by words only); 30 of 30 answers judged correct and 25 of 30 fully supported by the cited lines"
 metrics:                 # measured in docs/evals.md and docs/langgraph.md
   - label: { pt: evidência no top 5 (65% só por palavras), en: evidence in the top 5 (65% by words only) }
     value: "87%"
